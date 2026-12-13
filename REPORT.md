@@ -1,8 +1,8 @@
 # Assignment 1. Server-Side Programming Fundamentals with Node.js
 
 **Project idea:** Car Rental Service
-**Team members:** [Full name 1], [Full name 2]
-**Group:** [Group]
+**Team members:** Meyirzhan Talapbek, Nursultan Rassulov, Nurzhau Nurkhan
+**Group:** SE-2503
 
 **Main resource:** cars
 **Filter field:** category (`economy`, `sedan`, `suv`, `minivan`, `luxury`)
