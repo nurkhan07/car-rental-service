@@ -40,7 +40,7 @@ logs/requests.log      created on first request
 | GET | `/api/cars` | all cars |
 | GET | `/api/cars?category=suv` | filtered cars (`[]` if none) |
 | GET | `/api/cars/:id` | one car, or 404 |
-| POST | `/api/cars` | create car → 201, or 400 |
+| POST | `/api/cars` | creates a car: 201, or 400 |
 | other method on `/api/cars` | | 405 + `Allow: GET, POST` |
 | other method on `/api/cars/:id` | | 405 + `Allow: GET` |
 | unknown `/api/...` | | 404 JSON |

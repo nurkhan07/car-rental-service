@@ -1,18 +1,50 @@
-/* Palette: dark navy (header, text), white/light grey (base), one accent (amber) for the main action buttons only. */
+/*
+  Design decisions (one line each):
+  - Palette: navy for structure, neutral greys for the base, one amber accent. Amber is the colour of road markings and is used only for main actions and the lane motif.
+  - Identity motif: a dashed "lane marking" under section headings, because the product is about driving.
+  - Typeface: the system font stack. It is fast, readable, needs no download and keeps the project free of external files.
+  - Themes: light and dark, chosen by the visitor (the toggle in the header) or by the system setting.
+  - Shadow: only on the rent dialog, the one layer that sits above the page.
+  - Radius: 6px on everything. The site is a calm catalogue, not a playful app.
+*/
 :root {
-  --navy: #14213d;
+  color-scheme: light;
+  --header: #14213d;
+  --header-text: #d6dce5;
   --text: #1f2328;
   --muted: #59626e;
   --bg: #f6f7f9;
   --surface: #ffffff;
   --border: #dde1e6;
+  --input-border: #8a939e;
+  --link: #14213d;
+  --focus: #14213d;
   --accent: #f2a007;
   --accent-hover: #d98f00;
+  --on-accent: #1c1400;
   --ok: #067647;
   --ok-bg: #e3f6ea;
   --bad: #b42318;
   --bad-bg: #fdecea;
   --radius: 6px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --header: #0b1120;
+  --header-text: #c9d1dc;
+  --text: #e6e9ef;
+  --muted: #a7b0bc;
+  --bg: #121826;
+  --surface: #1a2232;
+  --border: #2e384a;
+  --input-border: #6b7686;
+  --link: #9cc3ff;
+  --focus: #f2a007;
+  --ok: #7ee2a4;
+  --ok-bg: #12351f;
+  --bad: #ff9b8f;
+  --bad-bg: #3d1a17;
 }
 
 * { box-sizing: border-box; }
@@ -26,22 +58,48 @@ body {
   line-height: 1.55;
 }
 
-a { color: var(--navy); }
+a { color: var(--link); }
 h1, h2, h3 { line-height: 1.2; margin: 0; }
-h2 { font-size: 1.6rem; margin-bottom: 20px; }
+h2 { font-size: 1.6rem; margin-bottom: 24px; }
+
+/* Lane marking under section headings: the one repeated motif of the site */
+.lane::after {
+  content: "";
+  display: block;
+  width: 88px;
+  height: 4px;
+  margin-top: 10px;
+  background: repeating-linear-gradient(90deg, var(--accent) 0 16px, transparent 16px 26px);
+}
 
 .container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
 .narrow { max-width: 760px; }
 
-:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.site-header :focus-visible { outline-color: var(--accent); }
+
+/* Every control shows that it can be used */
+a[href], button, summary, select, label:has(input[type="checkbox"]), input[type="checkbox"], input[type="date"] { cursor: pointer; }
+button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 
 /* Header */
-.site-header { position: sticky; top: 0; z-index: 10; background: var(--navy); }
-.nav { display: flex; align-items: center; justify-content: space-between; height: 56px; }
-.logo { color: #fff; font-weight: 700; font-size: 1.15rem; text-decoration: none; }
-.nav-links { display: flex; gap: 4px; }
-.nav-links a { color: #d6dce5; text-decoration: none; padding: 8px 12px; border-radius: var(--radius); }
-.nav-links a:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.site-header { position: sticky; top: 0; z-index: 10; background: var(--header); }
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; }
+.logo { display: inline-flex; align-items: center; min-height: 44px; color: #fff; font-weight: 700; font-size: 1.15rem; text-decoration: none; }
+.nav-links { display: flex; align-items: center; gap: 2px; }
+.nav-links a, .theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--header-text);
+  text-decoration: none;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  font: inherit;
+}
+.nav-links a:hover, .theme-toggle:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.nav-links a:active, .theme-toggle:active { background: rgba(255, 255, 255, 0.16); }
+.theme-toggle { background: transparent; border: 1px solid rgba(255, 255, 255, 0.3); margin-left: 8px; }
 .menu-toggle { display: none; }
 
 /* Buttons */
@@ -49,55 +107,54 @@ h2 { font-size: 1.6rem; margin-bottom: 20px; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 44px;
   font: inherit;
   font-weight: 600;
-  padding: 10px 18px;
+  padding: 0 18px;
   border-radius: var(--radius);
   border: 1px solid transparent;
   text-decoration: none;
-  cursor: pointer;
 }
-.btn-primary { background: var(--accent); color: #1c1400; }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
 .btn-primary:hover { background: var(--accent-hover); }
+.btn-primary:active { background: #c07e00; }
 .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
 .btn-secondary:hover { background: var(--bg); }
-.btn:disabled { background: var(--bg); color: var(--muted); border-color: var(--border); cursor: not-allowed; }
-.btn-small { padding: 7px 14px; font-size: 0.9rem; }
+.btn-secondary:active { border-color: var(--muted); }
+.btn:disabled { background: var(--bg); color: var(--muted); border: 1px dashed var(--border); }
+.btn-small { padding: 0 14px; font-size: 0.92rem; }
 
 /* Intro */
-.intro { padding: 48px 0 32px; border-bottom: 1px solid var(--border); }
-.intro h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); margin-bottom: 12px; }
+.intro { padding: 48px 0 36px; border-bottom: 1px solid var(--border); }
+.intro h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); margin-bottom: 14px; }
+.intro h1.lane::after { width: 140px; }
 .lead { font-size: 1.1rem; color: var(--muted); max-width: 40em; margin: 0 0 16px; }
 .fleet-line { margin: 0; font-weight: 500; }
 .fleet-line span { font-weight: 700; }
 
 /* Cars */
 .section-cars { background: var(--bg); padding: 40px 0 56px; }
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: end;
-  margin-bottom: 12px;
-}
+.toolbar { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin-bottom: 12px; }
 .toolbar label { min-width: 170px; }
 
 label { display: grid; gap: 6px; font-size: 0.9rem; font-weight: 600; }
-label.checkbox { display: flex; align-items: center; gap: 8px; font-weight: 500; }
-label.checkbox input { width: 18px; height: 18px; margin: 0; }
+label.checkbox { display: flex; align-items: center; gap: 10px; font-weight: 500; min-height: 44px; }
+label.checkbox input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
 
 input, select {
   font: inherit;
   font-weight: 400;
-  padding: 9px 11px;
-  border: 1px solid #c4cad2;
+  min-height: 44px;
+  padding: 8px 11px;
+  border: 1px solid var(--input-border);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   width: 100%;
 }
-input:focus, select:focus { outline: 2px solid var(--navy); outline-offset: 0; }
-input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--bad); }
+input:hover, select:hover { border-color: var(--muted); }
+input:focus-visible, select:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; }
+input[aria-invalid="true"], select[aria-invalid="true"] { border: 2px solid var(--bad); }
 
 .message { margin: 0 0 12px; min-height: 1.5em; font-size: 0.92rem; color: var(--muted); }
 .message.error { color: var(--bad); }
@@ -133,13 +190,14 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--ba
   border: 1px dashed var(--border);
   border-radius: var(--radius);
   color: var(--muted);
+  margin: 0;
 }
 
 /* How to rent */
 .section-how { padding: 56px 0; }
 .how-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 48px; align-items: start; }
 .steps { margin: 0; padding-left: 1.4em; display: grid; gap: 12px; font-size: 1.05rem; }
-.steps li::marker { font-weight: 700; color: var(--navy); }
+.steps li::marker { font-weight: 700; color: var(--link); }
 .requirements { background: var(--bg); border-radius: var(--radius); padding: 20px 24px; }
 .requirements h3 { font-size: 1.05rem; margin-bottom: 8px; }
 .requirements ul { margin: 0; padding-left: 18px; }
@@ -150,19 +208,20 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--ba
 .section-about p { color: var(--muted); margin: 0 0 24px; }
 .terms { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); }
 .terms caption { text-align: left; font-weight: 700; padding-bottom: 8px; }
+.terms caption small { font-weight: 400; color: var(--muted); }
 .terms th, .terms td { text-align: left; padding: 12px 16px; border-top: 1px solid var(--border); vertical-align: top; }
 .terms th { width: 32%; font-weight: 600; }
 
 /* FAQ */
 .section-faq { padding: 48px 0 32px; }
-details { border-bottom: 1px solid var(--border); padding: 14px 0; }
-summary { cursor: pointer; font-weight: 600; }
-details p { margin: 8px 0 0; color: var(--muted); }
+details { border-bottom: 1px solid var(--border); }
+summary { font-weight: 600; padding: 12px 0; min-height: 44px; }
+summary:hover { color: var(--link); }
+details p { margin: 0 0 14px; color: var(--muted); }
 
 /* Add form */
 .section-add { padding: 32px 0 64px; }
-.section-add h2 { margin-bottom: 4px; }
-.hint { color: var(--muted); margin: 0 0 20px; }
+.hint { color: var(--muted); margin: -12px 0 20px; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .form-grid .full { grid-column: 1 / -1; }
 #car-form { border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
@@ -170,38 +229,40 @@ details p { margin: 8px 0 0; color: var(--muted); }
 .form-actions .message { margin: 0; flex: 1; }
 
 /* Footer */
-.site-footer { background: var(--navy); color: #c9d0da; padding: 32px 0; }
+.site-footer { background: var(--header); color: var(--header-text); padding: 32px 0; }
 .site-footer a { color: #fff; }
 .footer-row { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; }
 .site-footer h2 { color: #fff; font-size: 1.1rem; margin-bottom: 8px; }
 .site-footer p { margin: 4px 0; }
 .disclaimer { font-size: 0.85rem; }
 
-/* Rent dialog: the only floating layer, so it is the only element with a shadow. */
+/* Rent dialog: the only floating layer, so it is the only element with a shadow */
 dialog {
-  border: none;
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0;
   width: min(500px, calc(100% - 32px));
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.25);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.3);
 }
-dialog::backdrop { background: rgba(20, 33, 61, 0.55); }
+dialog::backdrop { background: rgba(11, 17, 32, 0.6); }
 #rent-form { padding: 24px; display: grid; gap: 16px; position: relative; }
 .dialog-close {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 36px;
-  height: 36px;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
   border: none;
   background: transparent;
   font-size: 1.5rem;
   line-height: 1;
-  cursor: pointer;
   border-radius: var(--radius);
   color: var(--muted);
 }
-.dialog-close:hover { background: var(--bg); }
+.dialog-close:hover { background: var(--bg); color: var(--text); }
+.dialog-close:active { background: var(--border); }
 .rent-car { margin: 0; color: var(--muted); }
 .rent-summary { background: var(--bg); border-radius: var(--radius); padding: 12px 16px; }
 .rent-summary dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; }
@@ -217,29 +278,28 @@ dialog::backdrop { background: rgba(20, 33, 61, 0.55); }
   .how-grid { grid-template-columns: 1fr; gap: 24px; }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .menu-toggle {
-    display: block;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     font: inherit;
     color: #fff;
     background: transparent;
     border: 1px solid rgba(255, 255, 255, 0.4);
     border-radius: var(--radius);
-    padding: 6px 14px;
-    cursor: pointer;
+    padding: 0 14px;
   }
+  .nav { flex-wrap: wrap; }
   .nav-links {
     display: none;
-    position: absolute;
-    top: 56px;
-    left: 0;
-    right: 0;
+    width: 100%;
     flex-direction: column;
-    background: var(--navy);
-    padding: 8px 20px 16px;
+    align-items: stretch;
+    padding: 4px 0 16px;
   }
   .nav-links.open { display: flex; }
-  .nav-links a { padding: 12px; }
+  .theme-toggle { margin: 8px 0 0; justify-content: center; }
   .form-grid { grid-template-columns: 1fr; }
   .toolbar label { flex: 1 1 100%; }
   .terms th { width: 40%; }

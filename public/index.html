@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AstanaDrive · Car Rental Service</title>
   <link rel="stylesheet" href="/style.css">
+  <script>
+    // Apply the saved theme (or the system one) before the page is drawn, so it does not flash.
+    (function () {
+      var saved = localStorage.getItem('theme');
+      var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
+  </script>
 </head>
 <body>
   <header class="site-header">
@@ -18,6 +26,7 @@
         <a href="#faq">FAQ</a>
         <a href="#add">Add a car</a>
         <a href="#contacts">Contacts</a>
+        <button type="button" class="theme-toggle" id="theme-toggle">Dark theme</button>
       </nav>
     </div>
   </header>
@@ -25,7 +34,7 @@
   <main id="top">
     <section class="intro">
       <div class="container">
-        <h1>Car rental in Astana</h1>
+        <h1 class="lane">Car rental in Astana</h1>
         <p class="lead">Daily rental of economy cars, sedans, SUVs, minivans and premium cars. Choose a car below and calculate the price for your dates.</p>
         <p class="fleet-line" aria-live="polite">
           <span id="stat-total">–</span> cars in the fleet ·
@@ -37,7 +46,7 @@
 
     <section id="cars" class="section-cars">
       <div class="container">
-        <h2>Cars</h2>
+        <h2 class="lane">Cars</h2>
 
         <div class="toolbar">
           <label>Category
@@ -72,7 +81,7 @@
     <section id="how" class="section-how">
       <div class="container how-grid">
         <div>
-          <h2>How to rent a car</h2>
+          <h2 class="lane">How to rent a car</h2>
           <ol class="steps">
             <li>Find a car in the list and press <b>Rent</b>.</li>
             <li>Choose pick-up and return dates. The total price appears right away.</li>
@@ -94,10 +103,10 @@
 
     <section id="about" class="section-about">
       <div class="container narrow">
-        <h2>About us</h2>
-        <p>AstanaDrive rents cars by the day in Astana. The fleet on this page is loaded from our server, so the list always shows what we really have and which cars are free.</p>
+        <h2 class="lane">About us</h2>
+        <p>AstanaDrive is a fictional car rental company made for a university project (WT2, Assignment 1). The list of cars on this page comes from the project's own server, so it always matches the data file and shows which cars are free.</p>
         <table class="terms">
-          <caption>Rental terms</caption>
+          <caption>Rental terms <small>(sample terms, used by the price calculator)</small></caption>
           <tbody>
             <tr><th scope="row">Price</th><td>Per day, as shown on the car. Basic insurance is included.</td></tr>
             <tr><th scope="row">Long rentals</th><td>−10% from 7 days, −20% from 30 days.</td></tr>
@@ -110,7 +119,7 @@
 
     <section id="faq" class="section-faq">
       <div class="container narrow">
-        <h2>Questions</h2>
+        <h2 class="lane">Questions</h2>
         <details>
           <summary>Can I drive the car outside Astana?</summary>
           <p>Yes, within Kazakhstan. Tell the manager your route when you book.</p>
@@ -128,7 +137,7 @@
 
     <section id="add" class="section-add">
       <div class="container narrow">
-        <h2>Add a car</h2>
+        <h2 class="lane">Add a car</h2>
         <p class="hint">For staff. The car is saved on the server and appears in the list.</p>
         <form id="car-form" class="form-grid" novalidate>
           <label>Brand <input name="brand" placeholder="e.g. Toyota" maxlength="40"></label>

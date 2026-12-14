@@ -31,7 +31,8 @@ function showMessage(element, text, type = '') {
 function escapeHtml(value) {
   const div = document.createElement('div');
   div.textContent = String(value ?? '');
-  return div.innerHTML;
+  // innerHTML escapes <, > and &; quotes are escaped too because values also go into attributes.
+  return div.innerHTML.replace(/"/g, '&quot;');
 }
 
 /* ---------- Cars list ---------- */
@@ -51,7 +52,9 @@ function renderCar(car) {
       ${tags ? `<ul class="tags">${tags}</ul>` : ''}
       <div class="card-bottom">
         <span class="price">${money.format(car.pricePerDay)} ₸ <small>/ day</small></span>
-        <button class="btn btn-primary btn-small" data-rent="${escapeHtml(car.id)}" ${car.available ? '' : 'disabled'}>
+        <button type="button" class="btn btn-primary btn-small" data-rent="${escapeHtml(car.id)}"
+          aria-label="${car.available ? 'Rent' : 'Not available:'} ${escapeHtml(car.brand)} ${escapeHtml(car.model)}"
+          ${car.available ? '' : 'disabled'}>
           ${car.available ? 'Rent' : 'Not available'}
         </button>
       </div>
@@ -257,6 +260,24 @@ form.addEventListener('submit', async (event) => {
     button.disabled = false;
   }
 });
+
+/* ---------- Light / dark theme ---------- */
+
+const themeToggle = document.getElementById('theme-toggle');
+
+function showTheme() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  // The label names the action: it switches to the other theme.
+  themeToggle.textContent = dark ? 'Light theme' : 'Dark theme';
+}
+
+themeToggle.addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem('theme', next);
+  showTheme();
+});
+showTheme();
 
 /* ---------- Mobile menu ---------- */
 

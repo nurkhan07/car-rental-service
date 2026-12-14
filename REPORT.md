@@ -125,7 +125,8 @@ Routing is written by hand in `modules/router.js`:
 - If the server returns 400, the `error` text from the server is shown under the form in red.
 - The "Filter by category" select requests `/api/cars?category=...`.
 - Values from the server are escaped before insertion into HTML.
-- Extra: navigation bar, "How to rent", "About us", FAQ and contacts sections; search by brand/model, sorting and "only available" on the received list; a **Rent** button that opens a dialog with date pickers and calculates the total price (long-term discount, delivery).
+- Extra: navigation bar, "How to rent", "About us", FAQ and contacts sections; search by brand/model, sorting and "only available" on the received list; a **Rent** button that opens a dialog with date pickers and calculates the total price (long-term discount, delivery); a light/dark theme switch in the header.
+- Accessibility: keyboard focus is visible everywhere, buttons are at least 44px high, each Rent button has its own name for screen readers.
 - Number fields have `min`/`max` limits and do not accept a minus sign, so a negative year cannot be typed. The server still validates everything, and fields from the 400 message are highlighted in red.
 
 > [Screenshot: main page with cards]
