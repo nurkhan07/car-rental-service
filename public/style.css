@@ -547,6 +547,29 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border: 2px solid var(
 .member-name::after { content: ""; display: block; width: 40px; height: 3px; margin: 12px auto 10px; background: var(--yellow); }
 .member-role { margin: 0; color: var(--muted); font-size: 0.95rem; }
 
+/* Address card over a map, like the template's Contacts block */
+.map-section {
+  display: grid;
+  grid-template-columns: minmax(300px, 420px) 1fr;
+  align-items: center;
+  background: linear-gradient(118deg, var(--band) 0 42%, var(--band-2) 42% 58%, var(--band) 58%);
+}
+.map-card {
+  position: relative;
+  z-index: 1;
+  margin: 56px -60px 56px 48px;
+  padding: 40px 36px;
+  text-align: center;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+.map-card h2 { font-size: clamp(2rem, 3.5vw, 2.6rem); margin-bottom: 16px; }
+.map-card address { font-style: normal; color: var(--muted); margin-bottom: 12px; }
+.map-phone { margin: 0 0 24px; font-weight: 700; }
+.map-frame { align-self: stretch; display: flex; flex-direction: column; }
+.map-frame iframe { display: block; flex: 1; width: 100%; min-height: 420px; border: 0; }
+.map-credit { margin: 0; padding: 6px 12px; font-size: 0.75rem; color: var(--muted); background: var(--band); }
+
 /* FAQ */
 details { border-bottom: 1px solid var(--border); }
 summary {
@@ -632,6 +655,9 @@ dialog::backdrop { background: rgba(10, 10, 10, 0.65); }
   .hero { padding: 40px 0 64px; }
   .cta { background: var(--band); }
   .category-card { flex-basis: 100%; }
+  .map-section { grid-template-columns: 1fr; }
+  .map-card { margin: 40px 24px -40px; }
+  .map-frame iframe { min-height: 340px; }
 }
 
 @media (max-width: 600px) {
