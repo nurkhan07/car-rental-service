@@ -624,11 +624,38 @@ function initThemeToggle() {
     const label = document.documentElement.dataset.theme === 'dark' ? 'Light theme' : 'Dark theme';
     buttons.forEach((b) => { (b.querySelector('.lb') ?? b).textContent = label; });
   };
-  buttons.forEach((b) => b.addEventListener('click', () => {
+  // Each icon squashes and pops back on the same spring as the bottom bar icons (520 / 14).
+  const pops = buttons.map((b) => ({ icon: b.querySelector('.theme-icon'), p: Motion.S(1, 520, 14) }));
+  Motion.register({
+    frame(dt) { pops.forEach((o) => Motion.step(o.p, dt)); },
+    render() { pops.forEach((o) => { if (o.icon) o.icon.style.transform = `scale(${o.p.x.toFixed(4)})`; }); },
+  });
+
+  buttons.forEach((b, i) => b.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = next;
-    localStorage.setItem('theme', next);
-    show();
+    const apply = () => {
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem('theme', next);
+      show();
+    };
+    pops[i].p.x = 0.7;
+    pops[i].p.v = 6;
+
+    // Without View Transitions (older browsers) or with reduced motion: switch at once.
+    if (!document.startViewTransition || Motion.reduce) return apply();
+
+    // The new theme grows as a circle from the middle of the button until it covers the screen.
+    const r = b.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const transition = document.startViewTransition(apply);
+    transition.ready.then(() => {
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+        { duration: 700, easing: 'cubic-bezier(0.22, 0.8, 0.24, 1)', pseudoElement: '::view-transition-new(root)' },
+      );
+    });
   }));
   show();
 }

@@ -141,8 +141,11 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
   border-bottom: 1px solid var(--border);
 }
 .theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 16px 0 12px;
   font: inherit;
   font-weight: 600;
   color: var(--text);
@@ -152,6 +155,43 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 }
 .theme-toggle:hover { border-color: var(--text); }
 .theme-toggle:active { background: var(--band); }
+.theme-toggle .theme-icon { width: 22px; height: 22px; flex: none; }
+
+/* Theme icon: a moon in the light theme (the button offers dark), a sun in the dark theme.
+   The moon is the sun's disc with a "shadow" circle cut out of it; switching slides the shadow
+   away, shrinks the disc and swings the rays in. */
+.theme-icon { overflow: visible; will-change: transform; }
+.theme-icon .sun-core {
+  fill: currentColor;
+  stroke: none;
+  r: 8.5px;
+  transition: r 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.theme-icon .moon-cut { transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.theme-icon .sun-rays {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  transform: rotate(-120deg) scale(0.4);
+  opacity: 0;
+  transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s;
+}
+[data-theme="dark"] .theme-icon .sun-core { r: 5px; }
+[data-theme="dark"] .theme-icon .moon-cut { transform: translate(9px, -9px); }
+[data-theme="dark"] .theme-icon .sun-rays { transform: rotate(0deg) scale(1); opacity: 1; }
+
+/* The new theme spreads from the button as a growing circle (set up in app.js);
+   the browser's default cross-fade is switched off so only the circle is seen */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { z-index: 2; }
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-icon .sun-core, .theme-icon .moon-cut, .theme-icon .sun-rays { transition: none; }
+}
 
 /* Sidebar */
 body { padding-left: var(--side-open); }
@@ -331,6 +371,9 @@ body { padding-left: var(--side-open); }
   padding: 0 0.06em;
   background: linear-gradient(transparent 58%, var(--yellow) 58% 90%, transparent 90%);
 }
+/* On the dark theme light letters over yellow would be hard to read, so the title itself turns yellow */
+[data-theme="dark"] .hero-title { color: var(--yellow); }
+[data-theme="dark"] .hero-title span { background: none; }
 .hero-actions { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; margin: 0 0 22px; }
 .fleet-line { margin: 0; color: var(--muted); }
 .fleet-line span { color: var(--text); font-weight: 700; }
