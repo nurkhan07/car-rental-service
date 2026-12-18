@@ -122,7 +122,8 @@ data file. Details of a 500 are printed only in the terminal; the server keeps r
 `/` home, `/cars` catalog (search, filter, sort and pages through the API, rent dialog),
 `/cars/:id` one car with every specification, features, similar cars and the rent button,
 `/how-to-rent`, `/about` (team and map), `/faq`, `/contacts`, `/add-car`, and `/dashboard` for
-staff: statistics, four charts (free and rented cars per category, average price per category,
+staff: statistics, trend cards for revenue, bookings and average booking (7, 14 or 30 days, change against the
+period before), bar charts (free and rented cars per category, average price per category,
 bookings per day for 30 days, most rented cars; each with hover hints and a table view), table with search, category and status filters, sorting, page size and pages,
 view details with bookings, add, edit (PATCH) and delete with confirmation, return a rented car.
 

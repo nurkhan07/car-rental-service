@@ -138,11 +138,12 @@ export async function stats() {
   const ranked = Object.entries(timesRented).sort((a, b) => b[1] - a[1]);
   const top = ranked[0];
 
-  // Bookings made on each of the last 30 days (UTC dates), for the dashboard chart. Days without bookings count 0.
+  // One row per day for the last 60 days (UTC dates), for the dashboard trend cards: bookings made that day,
+  // and their revenue. 60 days so a 30-day view can compare with the 30 before.
   const DAY = 86_400_000;
   const today = new Date(new Date().toISOString().slice(0, 10));
-  const byDay = Array.from({ length: 30 }, (_, i) => ({
-    date: new Date(today.getTime() - (29 - i) * DAY).toISOString().slice(0, 10), bookings: 0, revenue: 0,
+  const byDay = Array.from({ length: 60 }, (_, i) => ({
+    date: new Date(today.getTime() - (59 - i) * DAY).toISOString().slice(0, 10), bookings: 0, revenue: 0,
   }));
   const dayIndex = new Map(byDay.map((d, i) => [d.date, i]));
   for (const r of rentals) {

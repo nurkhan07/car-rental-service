@@ -747,12 +747,16 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-/* ---------- Dashboard charts: plain HTML hb-bars built from GET /api/cars/stats ---------- */
+/* ---------- Dashboard charts, built from GET /api/cars/stats ----------
+   Trend cards follow the "Stat card" study: a big number that rolls (spring 160/22), a change chip
+   (160/22), a smooth curve whose points spring to their heights one after another (200/17, 30 ms
+   apart) and a period switch whose pill slides (380/30). Category bars grow on the same point spring. */
 
 const chartBody = (id) => $(id).querySelector('.chart-body');
 
 function chartState(id, text, link) {
-  chartBody(id).replaceChildren(el('p', { className: 'chart-state' }, text, link ? ' ' : null,
+  const box = $(id).querySelector('.chart-body') ?? $(id);
+  box.replaceChildren(el('p', { className: 'chart-state' }, text, link ? ' ' : null,
     link ? el('a', { href: link.href, textContent: link.text }) : null));
 }
 
@@ -773,8 +777,23 @@ function mark(className, tip) {
   return node;
 }
 
+const shortDay = (iso) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso));
+let chartsDrawn = false; // springs start from zero on the first draw only, not after every edit below
+
+/* Category bars: each bar's length is a spring */
+const barSprings = [];
+let barsRegistered = false;
+function registerBars() { // called on the first draw: Motion is declared further down this file
+  if (barsRegistered) return;
+  barsRegistered = true;
+  Motion.register({
+    frame(dt) { barSprings.forEach((b) => Motion.step(b.s, dt)); },
+    render() { barSprings.forEach((b) => b.track.style.setProperty('--r', Math.max(0, b.s.x).toFixed(4))); },
+  });
+}
+
 // Horizontal bar row: label, the bar (one or more segments), a value label at its end
-function barRow(label, segments, max, valueText) {
+function barRow(label, segments, max, valueText, index) {
   const total = segments.reduce((sum, s) => sum + s.value, 0);
   const bar = el('span', { className: 'hb-bar' }, ...segments.filter((s) => s.value > 0).map((s) => {
     const seg = mark(`seg ser-${s.series}`, s.tip);
@@ -782,108 +801,257 @@ function barRow(label, segments, max, valueText) {
     return seg;
   }));
   const track = el('span', { className: 'hb-bar-track' }, bar, el('span', { className: 'hb-bar-value', textContent: valueText }));
-  track.style.setProperty('--r', String(total / max));
-  bar.style.setProperty('--i', String(barRow.index = (barRow.index ?? 0) + 1));
-  track.lastChild.style.setProperty('--i', String(barRow.index));
+  const target = total / max;
+  const s = Motion.S(chartsDrawn ? target : 0, 200, 17);
+  barSprings.push({ s, track });
+  Motion.after(index * 0.03, () => { s.t = target; });
+  track.style.setProperty('--r', String(s.x));
   return el('div', { className: 'hb-bar-row' },
     el('span', { className: 'hb-bar-label', textContent: label }),
     el('span', { className: 'hb-bar-area' }, track));
 }
 
-function drawFleetChart(byCategory) {
-  barRow.index = 0;
+function drawFleetChart(byCategory, cars) {
   const id = 'chart-fleet';
+  $('fleet-big').textContent = `${cars.available} of ${cars.total}`;
   if (!byCategory.length) return chartState(id, 'No cars yet.', { href: '#dash-add', text: 'Add the first car' });
   const cats = [...byCategory].sort((a, b) => b.count - a.count);
   const max = Math.max(...cats.map((c) => c.count));
-  const legend = el('ul', { className: 'chart-legend' },
-    el('li', {}, el('span', { className: 'key ser-1' }), 'Free now'),
-    el('li', {}, el('span', { className: 'key ser-2' }), 'Rented'));
-  chartBody(id).replaceChildren(legend,
-    el('div', { className: 'hb-bars' }, ...cats.map((c) => {
+  chartBody(id).replaceChildren(
+    el('ul', { className: 'chart-legend' },
+      el('li', {}, el('span', { className: 'key ser-1' }), 'Free now'),
+      el('li', {}, el('span', { className: 'key ser-2' }), 'Rented')),
+    el('div', { className: 'hb-bars' }, ...cats.map((c, i) => {
       const name = CATEGORY_LABELS[c.category] ?? c.category;
       const rented = c.count - c.available;
       return barRow(name, [
         { value: c.available, series: 1, tip: `${name}: ${c.available} free now` },
         { value: rented, series: 2, tip: `${name}: ${rented} rented` },
-      ], max, `${c.available} of ${c.count} free`);
+      ], max, `${c.available} of ${c.count}`, i);
     })),
     chartTable(['Category', 'Cars', 'Free now', 'Rented'],
       cats.map((c) => [CATEGORY_LABELS[c.category] ?? c.category, c.count, c.available, c.count - c.available])));
 }
 
-function drawPriceChart(byCategory) {
-  barRow.index = 0;
+function drawPriceChart(byCategory, cars) {
   const id = 'chart-prices';
+  $('prices-big').textContent = cars.averagePrice ? `${money.format(cars.averagePrice)} ₸` : '–';
   if (!byCategory.length) return chartState(id, 'No cars yet, so there are no prices to compare.');
   const cats = [...byCategory].sort((a, b) => a.averagePrice - b.averagePrice);
   const max = Math.max(...cats.map((c) => c.averagePrice));
   chartBody(id).replaceChildren(
-    el('div', { className: 'hb-bars' }, ...cats.map((c) => {
+    el('div', { className: 'hb-bars' }, ...cats.map((c, i) => {
       const name = CATEGORY_LABELS[c.category] ?? c.category;
       const range = c.minPrice === c.maxPrice ? '' : ` (${money.format(c.minPrice)}–${money.format(c.maxPrice)})`;
       return barRow(name, [{ value: c.averagePrice, series: 1, tip: `${name}: ${money.format(c.averagePrice)} ₸ a day on average${range}` }],
-        max, money.format(c.averagePrice));
+        max, money.format(c.averagePrice), i);
     })),
     chartTable(['Category', 'Average ₸', 'Cheapest ₸', 'Most expensive ₸'],
       cats.map((c) => [CATEGORY_LABELS[c.category] ?? c.category, money.format(c.averagePrice), money.format(c.minPrice), money.format(c.maxPrice)])));
 }
 
-function drawDaysChart(byDay) {
-  const id = 'chart-days';
-  const total = byDay.reduce((sum, d) => sum + d.bookings, 0);
-  if (!total) {
-    return chartState(id, 'No bookings in the last 30 days. When a customer rents a car, the day shows up here.',
-      { href: '/cars', text: 'Open the catalog' });
-  }
-  const max = Math.max(...byDay.map((d) => d.bookings));
-  const day = (iso) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso));
-  const cols = el('div', { className: 'cols' }, ...byDay.map((d, i) => {
-    const tip = `${day(d.date)}: ${d.bookings} ${d.bookings === 1 ? 'booking' : 'bookings'}${d.bookings ? `, ${money.format(d.revenue)} ₸` : ''}`;
-    const col = mark('col-hit', tip);
-    const fill = el('span', { className: 'col ser-1' });
-    fill.style.height = d.bookings ? `${(d.bookings / max) * 100}%` : '0';
-    fill.style.setProperty('--i', String(i));
-    col.append(fill);
-    return col;
-  }));
-  const axis = el('div', { className: 'cols-axis' },
-    el('span', { textContent: day(byDay[0].date) }),
-    el('span', { textContent: day(byDay[14].date) }),
-    el('span', { textContent: 'Today' }));
-  chartBody(id).replaceChildren(
-    el('p', { className: 'chart-total', textContent: `${total} ${total === 1 ? 'booking' : 'bookings'} in 30 days, most in one day: ${max}` }),
-    el('div', { className: 'cols-plot' }, el('span', { className: 'cols-max', textContent: String(max) }), cols),
-    axis,
-    chartTable(['Date', 'Bookings', 'Revenue ₸'],
-      byDay.filter((d) => d.bookings).map((d) => [day(d.date), d.bookings, money.format(d.revenue)])));
-}
-
 function drawTopChart(topCars) {
-  barRow.index = 0;
   const id = 'chart-top';
+  $('top-big').textContent = topCars.length ? topCars[0].car : '–';
   if (!topCars.length) return chartState(id, 'No car has been booked yet.', { href: '/cars', text: 'Open the catalog' });
   const max = topCars[0].times;
   chartBody(id).replaceChildren(
-    el('div', { className: 'hb-bars hb-bars-names' }, ...topCars.map((t) =>
-      barRow(t.car, [{ value: t.times, series: 1, tip: `${t.car}: booked ${t.times} ${t.times === 1 ? 'time' : 'times'}` }], max, String(t.times)))),
+    el('div', { className: 'hb-bars hb-bars-names' }, ...topCars.map((t, i) =>
+      barRow(t.car, [{ value: t.times, series: 1, tip: `${t.car}: booked ${t.times} ${t.times === 1 ? 'time' : 'times'}` }], max, String(t.times), i))),
     chartTable(['Car', 'Times booked'], topCars.map((t) => [t.car, t.times])));
 }
 
-let chartsDrawn = false;
-function drawCharts(s) {
-  // The grow-in plays on the first draw only, not after every edit in the table below
-  const section = document.querySelector('.dash-charts');
-  section.classList.toggle('charts-intro', !chartsDrawn);
-  if (!chartsDrawn) setTimeout(() => section.classList.remove('charts-intro'), 2000);
-  chartsDrawn = true;
-  drawFleetChart(s.byCategory);
-  drawPriceChart(s.byCategory);
-  drawDaysChart(s.rentals.byDay);
-  drawTopChart(s.rentals.topCars);
+/* Trend cards */
+const PERIODS = [7, 14, 30];
+const METRICS = [
+  {
+    key: 'revenue', label: 'Revenue', unit: '₸',
+    point: (d) => d.revenue,
+    total: (days) => days.reduce((s, d) => s + d.revenue, 0),
+    show: (v) => `${money.format(Math.round(v))} ₸`,
+    tip: (d) => `${shortDay(d.date)}: ${money.format(d.revenue)} ₸`,
+  },
+  {
+    key: 'bookings', label: 'Bookings made', unit: '',
+    point: (d) => d.bookings,
+    total: (days) => days.reduce((s, d) => s + d.bookings, 0),
+    show: (v) => String(Math.round(v)),
+    tip: (d) => `${shortDay(d.date)}: ${d.bookings} ${d.bookings === 1 ? 'booking' : 'bookings'}`,
+  },
+  {
+    key: 'average', label: 'Average booking', unit: '₸',
+    point: (d) => (d.bookings ? d.revenue / d.bookings : 0),
+    total: (days) => {
+      const n = days.reduce((s, d) => s + d.bookings, 0);
+      return n ? days.reduce((s, d) => s + d.revenue, 0) / n : 0;
+    },
+    show: (v) => `${money.format(Math.round(v))} ₸`,
+    tip: (d) => `${shortDay(d.date)}: ${d.bookings ? `${money.format(Math.round(d.revenue / d.bookings))} ₸ a booking` : 'no bookings'}`,
+  },
+];
+const trendCards = [];
+
+function trendCard(metric) {
+  const { S, step, clamp, after } = Motion;
+  const N = 30; // one spring per day of the longest period
+  const ys = Array.from({ length: N }, () => S(0, 200, 17));
+  const xs = Array.from({ length: N }, (_, i) => S(i / (N - 1), 200, 17));
+  const val = S(0, 160, 22), dv = S(0, 160, 22), px = S(0, 380, 30), pw = S(0, 380, 30);
+  let days = [], period = 7, series = [], hover = -1, drawn = false;
+
+  const svgNs = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNs, 'svg');
+  svg.setAttribute('class', 'trend-svg');
+  svg.setAttribute('aria-hidden', 'true');
+  const gid = `trend-fill-${metric.key}`;
+  svg.innerHTML = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="trend-stop" stop-opacity=".3"/><stop offset="1" class="trend-stop" stop-opacity="0"/></linearGradient></defs>
+    <line class="trend-cross" x1="0" x2="0" y1="0" y2="96" visibility="hidden"/>
+    <path class="trend-area" fill="url(#${gid})"/><path class="trend-line"/>`;
+  const [line, area, cross] = [svg.querySelector('.trend-line'), svg.querySelector('.trend-area'), svg.querySelector('.trend-cross')];
+  const dot = el('span', { className: 'trend-dot' });
+  const plot = el('div', { className: 'trend-plot', tabIndex: 0 }, svg, dot);
+  const big = el('p', { className: 'trend-big', textContent: '–' });
+  const chip = el('span', { className: 'trend-delta', hidden: true });
+  const sub = el('p', { className: 'chart-sub' });
+  const pill = el('span', { className: 'period-pill' });
+  const buttons = PERIODS.map((p) => el('button', { type: 'button', textContent: `${p} days` }));
+  const seg = el('div', { className: 'period', role: 'group' }, pill, ...buttons);
+  seg.setAttribute('aria-label', `${metric.label}: period`);
+  const tableBox = el('div');
+  const card = el('article', { className: 'chart trend' },
+    el('div', { className: 'trend-top' }, el('div', {}, el('h3', { className: 'trend-lab', textContent: metric.label }), big), chip),
+    sub, plot, seg, tableBox);
+
+  function pick(p) {
+    period = p;
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(PERIODS[i] === p)));
+    const now = days.slice(-p), before = days.slice(-2 * p, -p);
+    series = now;
+    const total = metric.total(now), prev = metric.total(before);
+    val.t = total;
+    // a change is shown only when the period before has data to compare with
+    chip.hidden = !prev;
+    if (prev) dv.t = ((total - prev) / prev) * 100;
+    sub.textContent = prev ? `Last ${p} days, compared with the ${p} days before` : `Last ${p} days`;
+    const max = Math.max(1, ...now.map(metric.point)) * 1.08;
+    ys.forEach((s, i) => after(i * 0.03, () => {
+      if (period !== p) return;
+      const k = Math.min(i, p - 1);
+      s.t = metric.point(now[k]) / max;
+      xs[i].t = p === 1 ? 1 : k / (p - 1);
+    }));
+    plot.setAttribute('aria-label', `${metric.label}, last ${p} days: ${metric.show(total)}. Use the arrow keys to read each day.`);
+    tableBox.replaceChildren(chartTable(['Date', metric.label], now.map((d) => [shortDay(d.date), metric.tip(d).split(': ')[1]])));
+    hover = -1;
+  }
+  buttons.forEach((b, i) => b.addEventListener('click', () => pick(PERIODS[i])));
+
+  function pointAt(i) {
+    const W = plot.clientWidth, H = 96;
+    return [4 + clamp(xs[i].x, 0, 1) * (W - 8), 8 + (1 - clamp(ys[i].x, -0.05, 1.05)) * (H - 16)];
+  }
+  function showTip(i) {
+    hover = i;
+    const tip = $('chart-tip');
+    const r = plot.getBoundingClientRect();
+    const [x, y] = pointAt(i);
+    tip.textContent = metric.tip(series[i]);
+    tip.hidden = false;
+    tip.style.left = `${Math.min(Math.max(8, r.left + x - tip.offsetWidth / 2), innerWidth - tip.offsetWidth - 8)}px`;
+    tip.style.top = `${Math.max(8, r.top + y - tip.offsetHeight - 14)}px`;
+  }
+  function hideTip() { hover = -1; $('chart-tip').hidden = true; }
+  plot.addEventListener('pointermove', (e) => {
+    if (!series.length) return;
+    const r = plot.getBoundingClientRect();
+    const f = clamp((e.clientX - r.left - 4) / (r.width - 8), 0, 1);
+    showTip(Math.round(f * (series.length - 1)));
+  });
+  plot.addEventListener('pointerleave', hideTip);
+  plot.addEventListener('blur', hideTip);
+  plot.addEventListener('focus', () => series.length && showTip(series.length - 1));
+  plot.addEventListener('keydown', (e) => {
+    if (!series.length) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      const i = hover < 0 ? series.length - 1 : hover + (e.key === 'ArrowRight' ? 1 : -1);
+      showTip(clamp(i, 0, series.length - 1));
+    }
+    if (e.key === 'Escape') hideTip();
+  });
+
+  Motion.register({
+    frame(dt) {
+      if (!drawn) return;
+      ys.forEach((s) => step(s, dt));
+      xs.forEach((s) => step(s, dt));
+      [val, dv, px, pw].forEach((s) => step(s, dt));
+    },
+    render() {
+      if (!drawn || !card.isConnected) return;
+      const W = plot.clientWidth, H = 96;
+      if (!W) return;
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const xy = ys.map((_, i) => pointAt(i));
+      let d = `M${xy[0][0].toFixed(2)} ${xy[0][1].toFixed(2)}`;
+      for (let i = 0; i < N - 1; i++) {
+        const p0 = xy[i - 1] || xy[i], p1 = xy[i], p2 = xy[i + 1], p3 = xy[i + 2] || p2;
+        d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(2)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(2)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(2)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(2)} ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`;
+      }
+      line.setAttribute('d', d);
+      area.setAttribute('d', `${d} L${xy[N - 1][0].toFixed(2)} ${H} L${xy[0][0].toFixed(2)} ${H} Z`);
+      const [lx, ly] = hover >= 0 ? xy[hover] : xy[N - 1];
+      dot.style.transform = `translate(${(lx - 4.5).toFixed(2)}px,${(ly - 4.5).toFixed(2)}px)`;
+      cross.setAttribute('visibility', hover >= 0 ? 'visible' : 'hidden');
+      if (hover >= 0) { cross.setAttribute('x1', lx.toFixed(2)); cross.setAttribute('x2', lx.toFixed(2)); }
+      big.textContent = metric.show(Math.max(0, val.x));
+      const up = dv.t >= 0;
+      chip.textContent = `${up ? '▲' : '▼'} ${Math.abs(dv.x).toFixed(1)}%`;
+      chip.classList.toggle('down', !up);
+      const b = buttons[PERIODS.indexOf(period)];
+      px.t = b.offsetLeft; pw.t = b.offsetWidth;
+      if (!pw.x) { px.x = px.t; pw.x = pw.t; }
+      pill.style.transform = `translateX(${px.x.toFixed(2)}px)`;
+      pill.style.width = `${pw.x.toFixed(2)}px`;
+    },
+  });
+
+  return {
+    card,
+    update(byDay) {
+      days = byDay;
+      drawn = true;
+      pick(period);
+    },
+  };
 }
 
-// One tooltip for every chart: follows the pointer, or sits above a mark focused with Tab
+function drawTrends(byDay) {
+  const grid = $('trend-grid');
+  if (!byDay.some((d) => d.bookings)) {
+    grid.replaceChildren(el('p', { className: 'chart-state' }, 'No bookings in the last 60 days, so there is no trend yet. ',
+      el('a', { href: '/cars', textContent: 'Open the catalog' }), ' to rent a car, or run ', el('code', { textContent: 'npm run seed:demo' }), ' for sample history.'));
+    trendCards.length = 0;
+    return;
+  }
+  if (!trendCards.length) {
+    trendCards.push(...METRICS.map(trendCard));
+    grid.replaceChildren(...trendCards.map((t) => t.card));
+  }
+  trendCards.forEach((t) => t.update(byDay));
+}
+
+function drawCharts(s) {
+  registerBars();
+  barSprings.length = 0;
+  drawTrends(s.rentals.byDay);
+  drawFleetChart(s.byCategory, s.cars);
+  drawPriceChart(s.byCategory, s.cars);
+  drawTopChart(s.rentals.topCars);
+  chartsDrawn = true;
+}
+
+// Tooltip for the bar marks: follows the pointer, or sits above a mark focused with Tab
 function initChartTip() {
   const tip = $('chart-tip');
   if (!tip) return;
@@ -898,17 +1066,18 @@ function initChartTip() {
     place(x, y);
   };
   document.addEventListener('pointermove', (e) => {
+    if (e.target.closest?.('.trend-plot')) return; // trend cards place their own tip
     const target = e.target.closest?.('.mark[data-tip]');
-    if (!target) { if (!tip.hidden && document.activeElement?.closest?.('.mark') == null) tip.hidden = true; return; }
+    if (!target) { if (!tip.hidden && !document.activeElement?.closest?.('.mark, .trend-plot')) tip.hidden = true; return; }
     show(target, e.clientX, e.clientY);
   });
   document.addEventListener('focusin', (e) => {
     const target = e.target.closest?.('.mark[data-tip]');
-    if (!target) { tip.hidden = true; return; }
+    if (!target) return;
     const r = target.getBoundingClientRect();
     show(target, r.left + r.width / 2, r.top);
   });
-  document.addEventListener('focusout', () => { tip.hidden = true; });
+  document.addEventListener('focusout', (e) => { if (e.target.closest?.('.mark')) tip.hidden = true; });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tip.hidden = true; });
   addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
 }
@@ -957,7 +1126,7 @@ function initDashboard() {
       drawCharts(s);
     } catch (err) {
       statsBox.replaceChildren(el('p', { className: 'message error', textContent: `Statistics: ${err.message}` }));
-      for (const id of ['chart-fleet', 'chart-prices', 'chart-days', 'chart-top']) chartState(id, `Could not load the chart: ${err.message}`);
+      for (const id of ['trend-grid', 'chart-fleet', 'chart-prices', 'chart-top']) chartState(id, `Could not load the chart: ${err.message}`);
     }
   }
 
