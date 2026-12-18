@@ -2,6 +2,7 @@
 // so they never reach the services and never change the data files.
 import { checkCarBody, CATEGORIES, TRANSMISSIONS, SORT_FIELDS } from '../utils/carRules.js';
 import { parsePhoto } from '../utils/photo.js';
+import { checkName, checkPhone } from '../utils/contactRules.js';
 import { ValidationError, BadRequestError } from '../utils/errors.js';
 
 // validateCar('create' | 'replace' | 'patch'): for POST, PUT and PATCH on /api/cars
@@ -50,16 +51,14 @@ export function validateRental(req, res, next) {
     else if (days > 90) details.push({ field: 'to', message: 'a rental can last at most 90 days' });
   }
   if (delivery !== undefined && typeof delivery !== 'boolean') details.push({ field: 'delivery', message: 'delivery must be true or false' });
-  if (typeof customerName !== 'string' || customerName.trim().length < 2 || customerName.trim().length > 60) {
-    details.push({ field: 'customerName', message: 'customerName is required (2 to 60 characters)' });
-  }
-  const digits = typeof phone === 'string' ? phone.replace(/\D/g, '') : '';
-  if (typeof phone !== 'string' || !/^[+\d\s()-]+$/.test(phone) || digits.length < 10 || digits.length > 15) {
-    details.push({ field: 'phone', message: 'phone must be a phone number with 10 to 15 digits' });
-  }
+  const name = checkName(customerName);
+  if (name.error) details.push({ field: 'customerName', message: name.error });
+  const tel = checkPhone(phone);
+  if (tel.error) details.push({ field: 'phone', message: tel.error });
 
   if (details.length) return next(new ValidationError(details));
-  req.validated = { from, to, delivery: delivery ?? false, customerName: customerName.trim(), phone: phone.trim() };
+  // Stored cleaned: single spaces in the name, the phone as +7 (701) 234-56-78
+  req.validated = { from, to, delivery: delivery ?? false, customerName: name.value, phone: tel.value };
   next();
 }
 

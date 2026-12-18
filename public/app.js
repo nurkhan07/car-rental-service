@@ -400,6 +400,15 @@ function initRentDialog(listElement) {
 
   [rentFrom, rentTo, rentDelivery].forEach((el) => el.addEventListener('input', updateSummary));
   [nameInput, phoneInput].forEach((el) => el.addEventListener('input', () => el.removeAttribute('aria-invalid')));
+  // Drop characters that can never be valid while typing; the server still checks everything.
+  nameInput.addEventListener('input', () => {
+    const clean = nameInput.value.replace(/[^\p{L}\s.'’-]/gu, '');
+    if (clean !== nameInput.value) nameInput.value = clean;
+  });
+  phoneInput.addEventListener('input', () => {
+    const clean = phoneInput.value.replace(/[^\d+()\s-]/g, '');
+    if (clean !== phoneInput.value) phoneInput.value = clean;
+  });
 
   // "Rent this car": the server checks everything, saves the booking and marks the car as rented.
   form.addEventListener('submit', async (event) => {
