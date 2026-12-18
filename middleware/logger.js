@@ -1,16 +1,15 @@
-// Logger module: one line per request, to the terminal and to logs/requests.log.
+// One line per request, in the terminal and in logs/requests.log:
+// [2026-12-18T10:15:02.123Z] GET /api/cars?category=suv 200 4ms id=1a2b3c4d
 import { appendFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
 const LOG_DIR = path.join(import.meta.dirname, '..', 'logs');
 const LOG_FILE = path.join(LOG_DIR, 'requests.log');
 
-export function logRequest(req, res) {
+export function logger(req, res, next) {
   const start = Date.now();
-
   res.on('finish', async () => {
-    const duration = Date.now() - start;
-    const line = `[${new Date().toISOString()}] ${req.method} ${req.url} ${res.statusCode} ${duration}ms`;
+    const line = `[${new Date().toISOString()}] ${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - start}ms id=${req.id}`;
     console.log(line);
     try {
       await mkdir(LOG_DIR, { recursive: true });
@@ -19,4 +18,5 @@ export function logRequest(req, res) {
       console.error('Could not write to log file:', err.message);
     }
   });
+  next();
 }

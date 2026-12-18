@@ -225,5 +225,275 @@
       "license": "CC0",
       "source": "https://commons.wikimedia.org/wiki/File:2021_Kia_K5_white_front.jpg"
     }
+  },
+  {
+    "id": "11",
+    "brand": "Toyota",
+    "model": "Corolla",
+    "year": 2023,
+    "category": "sedan",
+    "transmission": "automatic",
+    "seats": 5,
+    "pricePerDay": 22000,
+    "available": true,
+    "features": [
+      "hybrid",
+      "rear camera",
+      "apple carplay"
+    ],
+    "addedAt": "2025-09-02",
+    "photo": "/photos/1c4a9ff3-aac6-4ce0-848b-76938ce68b10.jpg",
+    "photoCredit": {
+      "author": "Mateusmatsuda",
+      "license": "CC BY 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Toyota_Corolla_sedan_E210_hydrid.jpg"
+    }
+  },
+  {
+    "id": "12",
+    "brand": "Kia",
+    "model": "Rio",
+    "year": 2022,
+    "category": "economy",
+    "transmission": "automatic",
+    "seats": 5,
+    "pricePerDay": 14000,
+    "available": true,
+    "features": [
+      "air conditioning",
+      "bluetooth"
+    ],
+    "addedAt": "2025-09-10",
+    "photo": "/photos/663dee53-3ee9-4486-a320-d3b34ae14468.jpg",
+    "photoCredit": {
+      "author": "Kevauto",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:2021_Kia_Rio_S_(facelift),_front_3.12.23.jpg"
+    }
+  },
+  {
+    "id": "13",
+    "brand": "Lada",
+    "model": "Vesta",
+    "year": 2023,
+    "category": "economy",
+    "transmission": "manual",
+    "seats": 5,
+    "pricePerDay": 10000,
+    "available": true,
+    "features": [
+      "air conditioning"
+    ],
+    "addedAt": "2025-09-18",
+    "photo": "/photos/3cd82009-bd0c-44d4-9aa4-7c94d138cf6b.jpg",
+    "photoCredit": {
+      "author": "Sergey Rodovnichenko",
+      "license": "CC BY-SA 2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Lada_Vesta_(cropped).jpg"
+    }
+  },
+  {
+    "id": "14",
+    "brand": "Hyundai",
+    "model": "Tucson",
+    "year": 2023,
+    "category": "suv",
+    "transmission": "automatic",
+    "seats": 5,
+    "pricePerDay": 33000,
+    "available": true,
+    "features": [
+      "all-wheel drive",
+      "heated seats",
+      "lane assist"
+    ],
+    "addedAt": "2025-10-01",
+    "photo": "/photos/5e35af4d-23fb-4176-9ffa-7ecd34d0616f.jpg",
+    "photoCredit": {
+      "author": "Alexander Migl",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Hyundai_Tucson_(NX4)_1X7A0424.jpg"
+    }
+  },
+  {
+    "id": "15",
+    "brand": "Toyota",
+    "model": "RAV4",
+    "year": 2022,
+    "category": "suv",
+    "transmission": "automatic",
+    "seats": 5,
+    "pricePerDay": 36000,
+    "available": false,
+    "features": [
+      "all-wheel drive",
+      "rear camera",
+      "heated seats"
+    ],
+    "addedAt": "2025-10-07",
+    "photo": "/photos/39fa6e22-03ac-4684-a5ca-90f32f71e2ac.jpg",
+    "photoCredit": {
+      "author": "Alexander Migl",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Toyota_RAV4_Hybrid_(XA50)_DSC_2709.jpg"
+    }
+  },
+  {
+    "id": "16",
+    "brand": "Chery",
+    "model": "Tiggo 7 Pro",
+    "year": 2024,
+    "category": "suv",
+    "transmission": "automatic",
+    "seats": 5,
+    "pricePerDay": 27000,
+    "available": true,
+    "features": [
+      "panoramic roof",
+      "360 camera"
+    ],
+    "addedAt": "2025-10-15",
+    "photo": "/photos/8f789d96-a048-4eb0-b845-0e52addbb7d1.jpg",
+    "photoCredit": {
+      "author": "Captainmorlypogi1959",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Chery_Tiggo_7_Pro_Hybrid_2025.jpg"
+    }
+  },
+  {
+    "id": "17",
+    "brand": "Haval",
+    "model": "Jolion",
+    "year": 2023,
+    "category": "suv",
+    "transmission": "automatic",
+    "seats": 5,
+    "pricePerDay": 25000,
+    "available": true,
+    "features": [
+      "rear camera",
+      "apple carplay"
+    ],
+    "addedAt": "2025-10-22",
+    "photo": "/photos/eb94c8d3-0800-4d9b-9fa9-155b8de8690a.jpg",
+    "photoCredit": {
+      "author": "Alexander Migl",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:GWM_Haval_Jolion_Pro_Leonberg_2026_IMG_8660.jpg"
+    }
+  },
+  {
+    "id": "18",
+    "brand": "Kia",
+    "model": "Carnival",
+    "year": 2022,
+    "category": "minivan",
+    "transmission": "automatic",
+    "seats": 8,
+    "pricePerDay": 48000,
+    "available": true,
+    "features": [
+      "sliding doors",
+      "third row",
+      "usb"
+    ],
+    "addedAt": "2025-11-03",
+    "photo": "/photos/a8e111d9-3286-4c92-a339-37f567a3f9dc.jpg",
+    "photoCredit": {
+      "author": "Dinkun Chen",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:KIA_CARNIVAL_(KA4)_China_(7).jpg"
+    }
+  },
+  {
+    "id": "19",
+    "brand": "Mercedes-Benz",
+    "model": "V-Class",
+    "year": 2021,
+    "category": "minivan",
+    "transmission": "automatic",
+    "seats": 7,
+    "pricePerDay": 70000,
+    "available": true,
+    "features": [
+      "leather seats",
+      "sliding doors",
+      "navigation"
+    ],
+    "addedAt": "2025-11-12",
+    "photo": "/photos/822d81c7-e933-4e07-b9fc-dc21edcc8a65.jpg",
+    "photoCredit": {
+      "author": "Alexander-93",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:2023_Mercedes-Benz_V-Class_300d_(W447)_IMG_9812.jpg"
+    }
+  },
+  {
+    "id": "20",
+    "brand": "Lexus",
+    "model": "LX 600",
+    "year": 2023,
+    "category": "luxury",
+    "transmission": "automatic",
+    "seats": 7,
+    "pricePerDay": 120000,
+    "available": true,
+    "features": [
+      "4x4",
+      "leather seats",
+      "massage seats",
+      "mark levinson audio"
+    ],
+    "addedAt": "2025-11-20",
+    "photo": "/photos/87ebc886-bf6b-476c-9c3b-3805dbcacc3a.jpg",
+    "photoCredit": {
+      "author": "Damian B Oh",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Lexus_LX_600_VJA310_Atomic_Silver_(2).jpg"
+    }
+  },
+  {
+    "id": "21",
+    "brand": "Hyundai",
+    "model": "Elantra",
+    "year": 2022,
+    "category": "sedan",
+    "transmission": "automatic",
+    "seats": 5,
+    "pricePerDay": 21000,
+    "available": true,
+    "features": [
+      "bluetooth",
+      "rear camera"
+    ],
+    "addedAt": "2025-11-27",
+    "photo": "/photos/87443b42-f86f-438b-bda9-6b8b9d697d02.jpg",
+    "photoCredit": {
+      "author": "Avante2025",
+      "license": "CC BY 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:2020_Hyundai_Avante_(Elantra)_CN7.jpg"
+    }
+  },
+  {
+    "id": "22",
+    "brand": "Skoda",
+    "model": "Octavia Combi",
+    "year": 2021,
+    "category": "economy",
+    "transmission": "manual",
+    "seats": 5,
+    "pricePerDay": 18000,
+    "available": true,
+    "features": [
+      "large boot",
+      "air conditioning"
+    ],
+    "addedAt": "2025-12-04",
+    "photo": "/photos/4b9aa9db-8c73-4742-8837-e989ed42cec5.jpg",
+    "photoCredit": {
+      "author": "Alexander Migl",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Skoda_Octavia_IV_Combi_RS_1X7A0352.jpg"
+    }
   }
 ]

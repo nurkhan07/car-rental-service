@@ -26,10 +26,25 @@ function escapeHtml(value) {
 }
 
 // fetch() + JSON; throws an Error with the server's own message when the status is not 2xx.
+// Turns the server's error body into one readable sentence:
+// { error, message, details: [{ field, message }] } -> "brand is required; year must be ..."
+function errorText(data, status) {
+  if (data?.details?.length) return data.details.map((d) => d.message).join('; ');
+  return data?.message ?? data?.error ?? `Request failed with status ${status}`;
+}
+const errorFields = (data) => (data?.details ?? []).map((d) => d.field);
+
+// fetch() + JSON; throws an Error with the server's own message when the status is not 2xx.
 async function requestJson(url, options) {
   const response = await fetch(url, options);
+  if (response.status === 204) return null; // DELETE answers with an empty body
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error ?? `Request failed with status ${response.status}`);
+  if (!response.ok) {
+    const err = new Error(errorText(data, response.status));
+    err.status = response.status;
+    err.fields = errorFields(data);
+    throw err;
+  }
   return data;
 }
 
@@ -99,16 +114,19 @@ async function initHome() {
   const list = $('recent-list');
   const message = $('list-message');
   try {
-    const all = await requestJson('/api/cars');
-    $('stat-total').textContent = all.length;
-    $('stat-available').textContent = all.filter((c) => c.available).length;
-    const prices = all.map((c) => c.pricePerDay);
-    $('stat-min').textContent = prices.length ? money.format(Math.min(...prices)) : '–';
+    // Two requests in parallel: the numbers from /api/cars/stats and the three newest cars
+    const [stats, recent] = await Promise.all([
+      requestJson('/api/cars/stats'),
+      requestJson('/api/cars?sort=added&order=desc&limit=3'),
+    ]);
+    $('stat-total').textContent = stats.cars.total;
+    $('stat-available').textContent = stats.cars.available;
+    $('stat-min').textContent = stats.cars.minPrice ? money.format(stats.cars.minPrice) : '–';
 
-    renderCategories(all);
+    renderCategories(stats.byCategory);
     redraw = initHome; // after a rent the numbers above change too, so the whole block reloads
 
-    cars = [...all].sort((a, b) => String(b.addedAt).localeCompare(String(a.addedAt))).slice(0, 3);
+    cars = recent.data;
     if (cars.length === 0) {
       list.innerHTML = '<p class="empty">No cars yet. Staff can add the first one on the <a href="/add-car">Add a car</a> page.</p>';
       return;
@@ -128,27 +146,27 @@ const CATEGORY_TEXT = {
   luxury: 'Premium cars for special occasions and guests.',
 };
 
-function renderCategories(all) {
+// One card per category from /api/cars/stats: count, lowest price and a sample photo.
+function renderCategories(byCategory) {
   const box = $('category-list');
   if (!box) return;
   box.innerHTML = Object.keys(CATEGORY_LABELS).map((key) => {
-    const inCat = all.filter((c) => c.category === key);
-    if (inCat.length === 0) return '';
+    const cat = byCategory.find((c) => c.category === key);
+    if (!cat) return '';
     const label = CATEGORY_LABELS[key];
-    const minPrice = Math.min(...inCat.map((c) => c.pricePerDay));
-    const withPhoto = inCat.find((c) => c.photo);
-    const credit = withPhoto?.photoCredit
-      ? `<figcaption class="photo-credit">Photo: <a href="${escapeHtml(withPhoto.photoCredit.source)}" target="_blank" rel="noopener">${escapeHtml(withPhoto.photoCredit.author)}</a>, ${escapeHtml(withPhoto.photoCredit.license)}</figcaption>`
+    const sample = cat.sample;
+    const credit = sample?.photoCredit
+      ? `<figcaption class="photo-credit">Photo: <a href="${escapeHtml(sample.photoCredit.source)}" target="_blank" rel="noopener">${escapeHtml(sample.photoCredit.author)}</a>, ${escapeHtml(sample.photoCredit.license)}</figcaption>`
       : '';
-    const image = withPhoto
-      ? `<figure class="car-figure"><img class="category-photo" src="${escapeHtml(withPhoto.photo)}" alt="${escapeHtml(withPhoto.brand)} ${escapeHtml(withPhoto.model)}" width="640" height="400" loading="lazy">${credit}</figure>`
+    const image = sample
+      ? `<figure class="car-figure"><img class="category-photo" src="${escapeHtml(sample.photo)}" alt="${escapeHtml(sample.brand)} ${escapeHtml(sample.model)}" width="640" height="400" loading="lazy">${credit}</figure>`
       : '<div class="category-photo photo-missing"><span>No photo yet</span></div>';
     return `
       <article class="category-card">
         ${image}
         <h3>${label}</h3>
         <p class="muted">${CATEGORY_TEXT[key]}</p>
-        <p class="cat-price">from <b>${money.format(minPrice)} ₸</b> a day · ${inCat.length} car(s)</p>
+        <p class="cat-price">from <b>${money.format(cat.minPrice)} ₸</b> a day · ${cat.count} car(s)</p>
         <a class="btn btn-yellow" href="/cars?category=${key}" aria-label="See ${label} cars">See cars</a>
       </article>`;
   }).join('');
@@ -165,44 +183,77 @@ function initCatalog() {
   const onlyAvailable = $('only-available');
   const photoInput = $('photo-input');
 
+  const pager = $('pager');
+  const PAGE_SIZE = 9;
+  let page = 1;
+  let pagination = null;
+
   redraw = () => renderList();
 
-  // Search, "only available" and sorting work on the list already received from the server.
-  function renderList() {
-    const query = searchInput.value.trim().toLowerCase();
-    let visible = cars.filter((car) =>
-      `${car.brand} ${car.model}`.toLowerCase().includes(query) && (!onlyAvailable.checked || car.available)
-    );
-    const sorters = {
-      'price-asc': (a, b) => a.pricePerDay - b.pricePerDay,
-      'price-desc': (a, b) => b.pricePerDay - a.pricePerDay,
-      'year-desc': (a, b) => b.year - a.year,
-    };
-    if (sorters[sortSelect.value]) visible = [...visible].sort(sorters[sortSelect.value]);
-
-    if (visible.length === 0) {
-      list.innerHTML = '<p class="empty">No cars match your filters. Try another category or clear the search.</p>';
-      showMessage(message, '');
-      return;
+  // Filter, search, sorting and pages all happen on the server; the page only shows the answer.
+  function buildQuery() {
+    const params = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE) });
+    if (categoryFilter.value) params.set('category', categoryFilter.value);
+    if (searchInput.value.trim()) params.set('search', searchInput.value.trim());
+    if (onlyAvailable.checked) params.set('available', 'true');
+    if (sortSelect.value) {
+      const [sort, order] = sortSelect.value.split('-');
+      params.set('sort', sort);
+      params.set('order', order);
     }
-    list.innerHTML = visible.map((car) => renderCar(car, { allowPhotoUpload: true })).join('');
-    showMessage(message, `Showing ${visible.length} of ${cars.length} car(s).`);
+    return params;
   }
 
-  // The category filter is sent to the server as a query parameter: /api/cars?category=suv
+  function renderList() {
+    if (cars.length === 0) {
+      list.innerHTML = '<p class="empty">No cars match your filters. Try another category or clear the search.</p>';
+      showMessage(message, '');
+    } else {
+      list.innerHTML = cars.map((car) => renderCar(car, { allowPhotoUpload: true })).join('');
+      const first = (pagination.page - 1) * pagination.limit + 1;
+      showMessage(message, `Showing ${first}–${first + cars.length - 1} of ${pagination.totalItems} car(s).`);
+    }
+    renderPager();
+  }
+
+  // Previous / numbered pages / next; built with DOM methods, no HTML strings
+  function renderPager() {
+    pager.replaceChildren();
+    if (!pagination || pagination.totalPages <= 1) return;
+    const add = (label, target, { current = false, disabled = false, aria } = {}) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pager-btn' + (current ? ' current' : '');
+      b.textContent = label;
+      b.disabled = disabled;
+      if (aria) b.setAttribute('aria-label', aria);
+      if (current) b.setAttribute('aria-current', 'page');
+      b.addEventListener('click', () => { page = target; loadCars(); list.scrollIntoView({ block: 'start' }); });
+      pager.append(b);
+    };
+    add('‹', page - 1, { disabled: page === 1, aria: 'Previous page' });
+    for (let p = 1; p <= pagination.totalPages; p++) add(String(p), p, { current: p === page, aria: `Page ${p}` });
+    add('›', page + 1, { disabled: page === pagination.totalPages, aria: 'Next page' });
+  }
+
   async function loadCars() {
-    const category = categoryFilter.value;
-    const url = category ? `/api/cars?category=${encodeURIComponent(category)}` : '/api/cars';
     showMessage(message, 'Loading cars…');
+    list.setAttribute('aria-busy', 'true');
     try {
-      cars = await requestJson(url);
+      const result = await requestJson(`/api/cars?${buildQuery()}`);
+      cars = result.data;
+      pagination = result.pagination;
       renderList();
     } catch (err) {
       cars = [];
       list.innerHTML = '';
+      pager.replaceChildren();
       showMessage(message, err.message || 'Could not reach the server.', 'error');
+    } finally {
+      list.removeAttribute('aria-busy');
     }
   }
+  const reload = () => { page = 1; loadCars(); };
 
   // Links like /cars?category=suv (from the home page) open the page already filtered.
   const fromUrl = new URLSearchParams(location.search).get('category');
@@ -212,11 +263,13 @@ function initCatalog() {
     if (categoryFilter.value) url.searchParams.set('category', categoryFilter.value);
     else url.searchParams.delete('category');
     history.replaceState(null, '', url);
-    loadCars();
+    reload();
   });
-  searchInput.addEventListener('input', renderList);
-  sortSelect.addEventListener('change', renderList);
-  onlyAvailable.addEventListener('change', renderList);
+  // Search waits until typing pauses, so the server is not asked on every key
+  let searchTimer;
+  searchInput.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(reload, 300); });
+  sortSelect.addEventListener('change', reload);
+  onlyAvailable.addEventListener('change', reload);
 
   // "Add photo" opens the file picker; the chosen file is sent to POST /api/cars/:id/photo.
   list.addEventListener('click', (event) => {
@@ -371,9 +424,10 @@ function initRentDialog(listElement) {
       if (!response.ok) {
         // 400: wrong data, 409: somebody rented this car a moment ago
         const mark = (input, bad) => (bad ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid'));
-        mark(nameInput, /customerName/.test(data.error ?? ''));
-        mark(phoneInput, /phone/.test(data.error ?? ''));
-        showMessage(message, data.error ?? 'Something went wrong', 'error');
+        const fields = errorFields(data);
+        mark(nameInput, fields.includes('customerName'));
+        mark(phoneInput, fields.includes('phone'));
+        showMessage(message, errorText(data, response.status), 'error');
         if (response.status === 409) {
           const fresh = await requestJson(`/api/cars/${encodeURIComponent(selected.id)}`);
           replaceCar(fresh);
@@ -464,11 +518,11 @@ function initAddForm() {
     };
   }
 
-  // Highlights the fields mentioned in the server's error message.
-  function markInvalidFields(text) {
+  // Highlights the fields named in the server's "details" list.
+  function markInvalidFields(fields) {
     for (const name of ['brand', 'model', 'year', 'category', 'seats', 'pricePerDay']) {
       const field = form.elements[name];
-      if (text.includes(name)) field.setAttribute('aria-invalid', 'true');
+      if (fields.includes(name)) field.setAttribute('aria-invalid', 'true');
       else field.removeAttribute('aria-invalid');
     }
   }
@@ -487,11 +541,11 @@ function initAddForm() {
       const data = await response.json();
       if (!response.ok) {
         // Show the error message from the server (400)
-        markInvalidFields(data.error ?? '');
-        showMessage(message, data.error ?? 'Something went wrong', 'error');
+        markInvalidFields(errorFields(data));
+        showMessage(message, errorText(data, response.status), 'error');
         return;
       }
-      markInvalidFields('');
+      markInvalidFields([]);
       form.reset();
       clearPhoto();
       message.className = 'message success';
@@ -502,6 +556,301 @@ function initAddForm() {
       button.disabled = false;
     }
   });
+}
+
+/* ---------- Dashboard: manage cars (Assignment 2, Task 6) ---------- */
+// Everything here is built with createElement and textContent: user text never goes through innerHTML.
+
+// el('td', { className: 'x' }, 'text', child) -> element
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  for (const child of children) if (child != null) node.append(child);
+  return node;
+}
+
+function initDashboard() {
+  const rows = $('dash-rows');
+  const message = $('dash-message');
+  const pager = $('dash-pager');
+  const statsBox = $('dash-stats');
+  const controls = {
+    search: $('dash-search'),
+    category: $('dash-category'),
+    available: $('dash-available'),
+    sort: $('dash-sort'),
+    limit: $('dash-limit'),
+  };
+  const carDialog = $('car-dialog');
+  const carForm = $('car-dialog-form');
+  const carErrors = $('car-dialog-errors');
+  const viewDialog = $('view-dialog');
+  const confirmDialog = $('confirm-dialog');
+  let page = 1;
+  let pagination = null;
+  let shown = [];
+  let editing = null; // the car being edited, or null when adding
+
+  const say = (text, type = '') => showMessage(message, text, type);
+
+  /* Statistics */
+  async function loadStats() {
+    try {
+      const s = await requestJson('/api/cars/stats');
+      const items = [
+        ['Cars in the fleet', s.cars.total],
+        ['Available now', s.cars.available],
+        ['Not available', s.cars.unavailable],
+        ['Active bookings', s.rentals.active],
+        ['Bookings in total', s.rentals.total],
+        ['Revenue from bookings', `${money.format(s.rentals.revenue)} ₸`],
+        ['Average price a day', s.cars.averagePrice ? `${money.format(s.cars.averagePrice)} ₸` : '–'],
+        ['Most rented', s.rentals.mostRented ? `${s.rentals.mostRented.car} (${s.rentals.mostRented.times})` : 'No bookings yet'],
+      ];
+      statsBox.replaceChildren(...items.map(([label, value]) =>
+        el('div', { className: 'stat' }, el('span', { className: 'stat-value', textContent: String(value) }), el('span', { className: 'stat-label', textContent: label }))));
+    } catch (err) {
+      statsBox.replaceChildren(el('p', { className: 'message error', textContent: `Statistics: ${err.message}` }));
+    }
+  }
+
+  /* List: every filter goes to the server as a query parameter */
+  function query() {
+    const [sort, order] = controls.sort.value.split('-');
+    const params = new URLSearchParams({ sort, order, page: String(page), limit: controls.limit.value });
+    if (controls.search.value.trim()) params.set('search', controls.search.value.trim());
+    if (controls.category.value) params.set('category', controls.category.value);
+    if (controls.available.value) params.set('available', controls.available.value);
+    return params;
+  }
+
+  function stateRow(text, className) {
+    rows.replaceChildren(el('tr', {}, el('td', { colSpan: 6, className }, text)));
+  }
+
+  async function loadRows() {
+    stateRow('Loading cars…', 'table-state');
+    try {
+      const result = await requestJson(`/api/cars?${query()}`);
+      shown = result.data;
+      pagination = result.pagination;
+      if (shown.length === 0 && page > 1) { page -= 1; return loadRows(); } // the last item of a page was deleted
+      if (shown.length === 0) {
+        stateRow('No cars match these filters. Clear the search or choose another category.', 'table-state');
+      } else {
+        rows.replaceChildren(...shown.map(rowFor));
+      }
+      renderPager();
+    } catch (err) {
+      stateRow(`Could not load cars: ${err.message}`, 'table-state error');
+      pager.replaceChildren();
+    }
+  }
+
+  function actionButton(label, aria, onClick, className = 'link-button') {
+    return el('button', { type: 'button', className, textContent: label, ariaLabel: aria, onclick: onClick });
+  }
+
+  function rowFor(car) {
+    const name = `${car.brand} ${car.model}`;
+    const thumb = car.photo
+      ? el('img', { className: 'dash-thumb', src: car.photo, alt: '', width: 72, height: 45, loading: 'lazy' })
+      : el('span', { className: 'dash-thumb photo-missing' });
+    const status = el('span', {
+      className: `badge ${car.available ? 'yes' : 'no'}`,
+      textContent: car.available ? 'Available' : car.rentedUntil ? `Rented until ${formatDate(car.rentedUntil)}` : 'Not available',
+    });
+    const actions = el('div', { className: 'row-actions' },
+      actionButton('View', `View ${name}`, () => openView(car.id)),
+      actionButton('Edit', `Edit ${name}`, () => openEdit(car)),
+      car.available ? null : actionButton('Return', `Mark ${name} as returned`, () => returnCar(car)),
+      actionButton('Delete', `Delete ${name}`, () => askDelete(car), 'link-button danger'));
+    return el('tr', {},
+      el('td', {}, el('div', { className: 'dash-car' }, thumb, el('span', { textContent: name }))),
+      el('td', { textContent: String(car.year) }),
+      el('td', { textContent: CATEGORY_LABELS[car.category] ?? car.category }),
+      el('td', { textContent: `${money.format(car.pricePerDay)} ₸` }),
+      el('td', {}, status),
+      el('td', {}, actions));
+  }
+
+  function renderPager() {
+    pager.replaceChildren();
+    if (!pagination || pagination.totalPages <= 1) {
+      if (pagination) pager.append(el('span', { className: 'pager-info', textContent: `${pagination.totalItems} car(s)` }));
+      return;
+    }
+    const go = (p) => { page = p; loadRows(); };
+    const btn = (label, p, opts = {}) => el('button', {
+      type: 'button', className: 'pager-btn' + (opts.current ? ' current' : ''), textContent: label,
+      disabled: !!opts.disabled, ariaLabel: opts.aria ?? `Page ${label}`, onclick: () => go(p),
+    });
+    pager.append(btn('‹', page - 1, { disabled: page === 1, aria: 'Previous page' }));
+    for (let p = 1; p <= pagination.totalPages; p++) {
+      const b = btn(String(p), p, { current: p === page });
+      if (p === page) b.setAttribute('aria-current', 'page');
+      pager.append(b);
+    }
+    pager.append(btn('›', page + 1, { disabled: page === pagination.totalPages, aria: 'Next page' }));
+    pager.append(el('span', { className: 'pager-info', textContent: `${pagination.totalItems} car(s)` }));
+  }
+
+  const refresh = () => Promise.all([loadRows(), loadStats()]);
+  const reload = () => { page = 1; loadRows(); };
+  let timer;
+  controls.search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(reload, 300); });
+  for (const c of [controls.category, controls.available, controls.sort, controls.limit]) c.addEventListener('change', reload);
+
+  /* View one car and its bookings */
+  async function openView(id) {
+    try {
+      const [car, rentals] = await Promise.all([
+        requestJson(`/api/cars/${encodeURIComponent(id)}`),
+        requestJson(`/api/rentals?carId=${encodeURIComponent(id)}`),
+      ]);
+      $('view-title').textContent = `${car.brand} ${car.model}`;
+      const photo = $('view-photo');
+      photo.hidden = !car.photo;
+      if (car.photo) { photo.src = car.photo; photo.alt = `${car.brand} ${car.model}`; }
+      const fields = [
+        ['ID', car.id], ['Year', car.year], ['Category', CATEGORY_LABELS[car.category]], ['Transmission', car.transmission],
+        ['Seats', car.seats], ['Price a day', `${money.format(car.pricePerDay)} ₸`],
+        ['Status', car.available ? 'Available' : car.rentedUntil ? `Rented until ${formatDate(car.rentedUntil)}` : 'Not available'],
+        ['Features', (car.features ?? []).join(', ') || '–'], ['Added', formatDate(car.addedAt)],
+        ['Photo', car.photoCredit ? `${car.photoCredit.author}, ${car.photoCredit.license}` : car.photo ? 'Own photo' : 'No photo'],
+      ];
+      $('view-fields').replaceChildren(...fields.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: String(v) })]));
+      $('view-rentals').replaceChildren(...(rentals.length
+        ? rentals.map((r) => el('li', { textContent: `${formatDate(r.from)} – ${formatDate(r.to)} · ${r.customerName} · ${money.format(r.total)} ₸ · ${r.status}` }))
+        : [el('li', { className: 'muted', textContent: 'No bookings for this car yet.' })]));
+      viewDialog.showModal();
+    } catch (err) {
+      say(err.message, 'error');
+    }
+  }
+
+  /* Add and edit */
+  const FIELDS = ['brand', 'model', 'year', 'category', 'transmission', 'seats', 'pricePerDay', 'features', 'available'];
+
+  function fillForm(car) {
+    const f = carForm.elements;
+    f.brand.value = car?.brand ?? '';
+    f.model.value = car?.model ?? '';
+    f.year.value = car?.year ?? '';
+    f.category.value = car?.category ?? '';
+    f.transmission.value = car?.transmission ?? 'automatic';
+    f.seats.value = car?.seats ?? '';
+    f.pricePerDay.value = car?.pricePerDay ?? '';
+    f.features.value = (car?.features ?? []).join(', ');
+    f.available.checked = car?.available ?? true;
+    FIELDS.forEach((n) => f[n].removeAttribute('aria-invalid'));
+    carErrors.replaceChildren();
+  }
+
+  function readFormValues() {
+    const f = carForm.elements;
+    const num = (v) => (v === '' ? undefined : Number(v));
+    return {
+      brand: f.brand.value.trim(),
+      model: f.model.value.trim(),
+      year: num(f.year.value),
+      category: f.category.value || undefined,
+      transmission: f.transmission.value,
+      seats: num(f.seats.value),
+      pricePerDay: num(f.pricePerDay.value),
+      features: f.features.value.split(',').map((s) => s.trim()).filter(Boolean),
+      available: f.available.checked,
+    };
+  }
+
+  function openAdd() {
+    editing = null;
+    $('car-dialog-title').textContent = 'Add a car';
+    fillForm(null);
+    carDialog.showModal();
+  }
+
+  function openEdit(car) {
+    editing = car;
+    $('car-dialog-title').textContent = `Edit ${car.brand} ${car.model}`;
+    fillForm(car);
+    carDialog.showModal();
+  }
+
+  $('dash-add').addEventListener('click', openAdd);
+
+  carForm.addEventListener('submit', async (event) => {
+    if (event.submitter?.value !== 'save') return;
+    event.preventDefault();
+    const values = readFormValues();
+    let url = '/api/cars';
+    let method = 'POST';
+    let body = values;
+    if (editing) {
+      // PATCH: send only what changed
+      body = {};
+      for (const [k, v] of Object.entries(values)) {
+        if (JSON.stringify(v) !== JSON.stringify(editing[k])) body[k] = v;
+      }
+      if (Object.keys(body).length === 0) { carDialog.close(); say('Nothing changed.'); return; }
+      url = `/api/cars/${encodeURIComponent(editing.id)}`;
+      method = 'PATCH';
+    }
+    const save = $('car-dialog-save');
+    save.disabled = true;
+    try {
+      const car = await requestJson(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      carDialog.close();
+      say(editing ? `${car.brand} ${car.model} was updated.` : `${car.brand} ${car.model} was added.`, 'success');
+      await refresh();
+    } catch (err) {
+      // Validation errors: list them and mark the fields
+      const f = carForm.elements;
+      FIELDS.forEach((n) => (err.fields?.includes(n) ? f[n].setAttribute('aria-invalid', 'true') : f[n].removeAttribute('aria-invalid')));
+      carErrors.replaceChildren(...err.message.split('; ').map((m) => el('li', { textContent: m })));
+    } finally {
+      save.disabled = false;
+    }
+  });
+
+  /* Delete with confirmation */
+  let deleting = null;
+  function askDelete(car) {
+    deleting = car;
+    $('confirm-text').textContent = `${car.brand} ${car.model} (${car.year}) will be removed from the fleet. This cannot be undone.`;
+    confirmDialog.showModal();
+  }
+  // The submit event tells which button was pressed; the dialog closes by itself afterwards
+  confirmDialog.querySelector('form').addEventListener('submit', async (event) => {
+    if (event.submitter?.value !== 'delete' || !deleting) { deleting = null; return; }
+    const car = deleting;
+    deleting = null;
+    try {
+      await requestJson(`/api/cars/${encodeURIComponent(car.id)}`, { method: 'DELETE' });
+      say(`${car.brand} ${car.model} was deleted.`, 'success');
+      await refresh();
+    } catch (err) {
+      say(err.message, 'error'); // 409 when the car is rented
+    }
+  });
+
+  /* Business operation: take a rented car back */
+  async function returnCar(car) {
+    try {
+      await requestJson(`/api/cars/${encodeURIComponent(car.id)}/return`, { method: 'POST' });
+      say(`${car.brand} ${car.model} is available again.`, 'success');
+      await refresh();
+    } catch (err) {
+      say(err.message, 'error');
+    }
+  }
+
+  // Number fields: digits only
+  carForm.querySelectorAll('input[type="number"]').forEach((input) => input.addEventListener('keydown', (e) => {
+    if (['-', '+', 'e', 'E', '.', ','].includes(e.key)) e.preventDefault();
+  }));
+  carForm.elements.year.max = CURRENT_YEAR + 1;
+
+  refresh();
 }
 
 /* ---------- Springs (ported from the designbookmark motion.js) ---------- */
@@ -763,3 +1112,4 @@ if ($('recent-list')) initHome();
 if ($('cars-list')) initCatalog();
 if ($('rent-dialog')) initRentDialog($('recent-list') ?? $('cars-list'));
 if ($('car-form')) initAddForm();
+if ($('dash-rows')) initDashboard();

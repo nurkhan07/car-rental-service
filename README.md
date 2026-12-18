@@ -1,124 +1,129 @@
-# Car Rental Service
+# Astana Car Rental
 
-WT2 Assignment 1: a web server on plain Node.js (no Express), using only
-`node:http`, `node:fs/promises`, `node:path`, `node:url`, `node:crypto`.
+WT2 project of group SE-2503. Assignment 1 was a plain Node.js server (git tag `assignment-1`);
+Assignment 2 moves it to **Express 5** with a layered architecture, full CRUD, search with
+pages, validation middleware, central error handling and a staff dashboard.
 
-- Main resource: **cars**
-- Filter field: **category** (`economy`, `sedan`, `suv`, `minivan`, `luxury`).
-  The API also accepts `brand`, `transmission` and `available` as filters.
+- Main resource: **cars**, filter field: **category** (`economy`, `sedan`, `suv`, `minivan`, `luxury`)
+- Data is stored in JSON files: `data/cars.json` (22 cars), `data/rentals.json`, photos in `data/photos/`
 
 ## Run
 
 ```bash
+npm install
 npm start        # http://localhost:3000
 npm run dev      # restarts on file changes
 PORT=8080 npm start
 ```
 
-Requires Node.js 22+ (uses `import.meta.dirname`).
+Requires Node.js 22+.
 
-## Structure
+## Architecture
 
 ```
-server.js              creates the server, connects logger and router
-modules/router.js      matches method + path, calls handlers, catches errors (500)
-modules/storage.js     getAll / getById / create / update on data/cars.json (async fs)
-modules/validator.js   checks the POST body
-modules/photos.js      checks uploaded photos and saves them to data/photos
-modules/rentals.js     bookings in data/rentals.json and the price rules
-modules/http-utils.js  sendJson, sendError, sendFile, readJsonBody
-modules/logger.js      logs every request to terminal and logs/requests.log
-data/cars.json         10 cars
-data/photos/           uploaded car photos
-public/                one HTML file per page, style.css, app.js, logo.png
-logs/requests.log      created on first request
+server.js                     starts the HTTP server (app.listen)
+app.js                        express(), middleware, routers, static files, 404, error handler
+routes/cars.routes.js         express.Router(): paths and methods -> middleware -> controller
+routes/rentals.routes.js
+controllers/cars.controller.js     reads req (params, query, body), calls a service, sends res
+controllers/rentals.controller.js
+controllers/pages.controller.js    HTML 404 page
+services/cars.service.js      business logic: search/sort/pages, rules, stats (no req/res)
+services/rentals.service.js   renting and returning, price rules
+repositories/jsonFile.js      async read/write of one JSON file, changes run one at a time
+repositories/cars.repository.js     data/cars.json
+repositories/rentals.repository.js  data/rentals.json
+repositories/photos.repository.js   files in data/photos
+middleware/requestId.js       id for every request (X-Request-Id, logs, error bodies)
+middleware/logger.js          one line per request in the terminal and logs/requests.log
+middleware/validate.js        reusable validation for POST, PUT, PATCH, rent and query strings
+middleware/methodNotAllowed.js  405 with an Allow header
+middleware/notFound.js        JSON 404 for unknown /api routes
+middleware/errorHandler.js    one place that turns every error into a JSON answer
+utils/carRules.js             field rules and business rules for a car
+utils/photo.js                checks uploaded images
+utils/errors.js               error classes with HTTP status codes
+public/                       pages, style.css, app.js (front end), logo.png, 404.html
 ```
 
-## Pages
-
-| URL | Page |
-|---|---|
-| `/` | home: fleet numbers and recently added cars |
-| `/cars` | all cars with filter, search, sorting, rent dialog, "Add photo" |
-| `/how-to-rent` | steps and what you need |
-| `/about` | about the (fictional) company and sample rental terms |
-| `/faq` | questions |
-| `/contacts` | phone and office |
-| `/add-car` | form to add a car, with an optional photo |
-
-### Navigation
-
-- Computer (wider than 1000px): a sidebar on the left that folds to an icon rail with the
-  arrow button; the choice is remembered in `localStorage`.
-- Phone: a floating bottom tab bar with five pages; the current tab opens to show its name.
-  FAQ and "Add a car" are linked from the footer of every page.
-- Both are rebuilt from the "Sidebar collapse" and "Bottom bar" components on
-  designbookmark.com with the same spring values (stiffness / damping): sidebar width 260/24,
-  arrow 300/22, highlight 380/28, labels 300/26; tab label 300/26, icon pop 520/14,
-  tab highlight 340/28. The small spring engine is at the end of `public/app.js`.
+Rules the layers follow: routes hold no logic, controllers never touch files, services never
+see `req`/`res`, repositories never build HTTP responses, every file operation is async.
 
 ## API
 
 | Method | Path | Result |
 |---|---|---|
-| GET | `/api/cars` | all cars |
-| GET | `/api/cars?category=suv` | filtered cars (`[]` if none) |
+| GET | `/api/cars` | `{ data, pagination }`, see query parameters below |
+| GET | `/api/cars/stats` | numbers for the dashboard and home page |
 | GET | `/api/cars/:id` | one car, or 404 |
 | POST | `/api/cars` | creates a car: 201, or 400 |
-| POST | `/api/cars/:id/photo` | adds or replaces the photo: 200, 400 or 404 |
-| POST | `/api/cars/:id/rent` | books the car: 201, 400 (bad data), 404, or 409 (already rented) |
-| POST | `/api/cars/:id/return` | the car is back: 200, 404, or 409 (not rented) |
-| GET | `/api/rentals` | every booking from `data/rentals.json` |
-| GET | `/photos/:name` | an uploaded photo, or the HTML 404 page |
-| other method on `/api/cars` | | 405 + `Allow: GET, POST` |
-| other method on `/api/cars/:id` | | 405 + `Allow: GET` |
-| other method on `/api/cars/:id/photo`, `/rent`, `/return` | | 405 + `Allow: POST` |
+| PUT | `/api/cars/:id` | replaces all editable fields: 200, 400, 404, 409 |
+| PATCH | `/api/cars/:id` | changes the sent fields: 200, 400, 404, 409 |
+| DELETE | `/api/cars/:id` | 204 with an empty body, 404, or 409 if the car is rented |
+| POST | `/api/cars/:id/photo` | adds or replaces the photo: 200, 400, 404 |
+| POST | `/api/cars/:id/rent` | books the car: 201, 400, 404, 409 (already rented) |
+| POST | `/api/cars/:id/return` | the car is back: 200, 404, 409 (not rented) |
+| GET | `/api/rentals?carId=&status=` | bookings |
+| other method on a known path | | 405 + `Allow` header |
 | unknown `/api/...` | | 404 JSON |
-| unknown other path | | 404 HTML |
 
-All JSON errors look like `{ "error": "message" }`.
+### Query parameters of `GET /api/cars`
 
-Example POST body:
+| Parameter | Example | Notes |
+|---|---|---|
+| `category` | `?category=suv` | the project filter |
+| `brand`, `transmission`, `available` | `?available=true` | more filters |
+| `search` | `?search=kia` | case-insensitive part of brand, model, category or a feature |
+| `sort` | `?sort=price` | `price`, `year`, `brand`, `seats`, `added` |
+| `order` | `?order=desc` | `asc` (default) or `desc` |
+| `page`, `limit` | `?page=2&limit=5` | defaults 1 and 10, `limit` up to 50 |
+
+All parameters work together. A wrong value or an unknown parameter gives 400; no matches give
+`{ "data": [], ... }`.
+
+```
+GET /api/cars?category=suv&search=toyota&sort=price&order=desc&page=1&limit=5
+{ "data": [ ... ], "pagination": { "page": 1, "limit": 5, "totalItems": 2, "totalPages": 1 } }
+```
+
+### Validation
+
+Required for POST and PUT: `brand`, `model`, `year` (1990 to next year), `category`,
+`seats` (2 to 9), `pricePerDay` (1 000 to 1 000 000). Optional: `transmission`, `available`,
+`features`, and `photo` on POST. `id`, `addedAt`, `photoCredit` and `rentedUntil` are set by the
+server and cannot be sent; unknown fields are rejected. Business rules checked on the whole
+record (also after a PATCH): a luxury car costs at least 30 000 ₸ a day, a minivan has at least
+7 seats. A rented car cannot be deleted or made available by editing; it has to be returned.
 
 ```json
 {
-  "brand": "Toyota",
-  "model": "Corolla",
-  "year": 2022,
-  "category": "sedan",
-  "transmission": "automatic",
-  "seats": 5,
-  "pricePerDay": 20000,
-  "available": true,
-  "features": ["bluetooth", "rear camera"],
-  "photo": "data:image/jpeg;base64,..."
+  "error": "Validation failed",
+  "message": "Some fields are not valid",
+  "requestId": "c2bf62d9",
+  "details": [
+    { "field": "pricePerDay", "message": "pricePerDay must be from 1 000 to 1 000 000 ₸" },
+    { "field": "model", "message": "model is required" }
+  ]
 }
 ```
 
-Required: `brand`, `model`, `year` (1990 to next year), `category`, `seats` (2 to 9),
-`pricePerDay` (> 0). Optional: `transmission`, `available`, `features`, `photo`.
-The `id` is generated on the server with `crypto.randomUUID()`.
+### Errors
 
-### Photos
+Every error has the same shape: `{ "error", "message", "requestId" }` (plus `details` for
+validation). 400 invalid JSON, fields or query; 404 unknown record or route; 405 wrong method;
+409 a business rule blocks the operation; 413 body too large; 500 unexpected error or a corrupted
+data file. Details of a 500 are printed only in the terminal; the server keeps running.
 
-The ten starting cars use photos from Wikimedia Commons under free licences
-(CC BY-SA, CC BY, CC0). Each record keeps `photoCredit` (author, licence, source page),
-and the site shows the credit on every photo, as the licences require.
+## Pages
 
-- Sent as a data URL inside JSON, so no multipart parser is needed.
-- The browser makes the image at most 1280px wide or high before sending it.
-- The server accepts JPG, PNG and WebP up to 3 MB and checks the first bytes of the
-  file, so a text file renamed to `.png` is rejected with 400.
-- Files get a random name (`crypto.randomUUID()`) and are served from `/photos/`.
-  Only names in that format are served, so `/photos/../server.js` cannot leak files.
+`/` home, `/cars` catalog (search, filter, sort and pages through the API, rent dialog),
+`/how-to-rent`, `/about` (team and map), `/faq`, `/contacts`, `/add-car`, and `/dashboard` for
+staff: statistics, table with search, category and status filters, sorting, page size and pages,
+view details with bookings, add, edit (PATCH) and delete with confirmation, return a rented car.
 
-### Renting a car
+## Photos
 
-`POST /api/cars/:id/rent` with
-`{ "from": "2026-12-20", "to": "2026-12-23", "delivery": true, "customerName": "Your Name", "phone": "+7 700 000 00 00" }`.
-
-- The server checks the dates (not in the past, 1 to 90 days), the name and the phone,
-  and works out the price itself: days × price, −10% from 7 days, −20% from 30 days, +5 000 ₸ delivery.
-- The booking is saved to `data/rentals.json`, and the car gets `available: false` and
-  `rentedUntil` in `data/cars.json`.
-- `POST /api/cars/:id/return` puts the car back (`available: true`) and marks the booking `returned`.
+Car photos are from Wikimedia Commons under free licences (CC BY-SA, CC BY, CC0). Each car keeps
+`photoCredit` (author, licence, source), and the site shows it on every photo, as the licences
+require. Uploaded photos are checked by their first bytes (JPG, PNG, WebP up to 3 MB) and get a
+random file name.
