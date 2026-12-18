@@ -363,41 +363,234 @@ function initAddForm() {
   });
 }
 
-/* ---------- Every page: theme and mobile menu ---------- */
+/* ---------- Springs (ported from the designbookmark motion.js) ---------- */
+// A spring has a position x, a speed v, a target t, a stiffness k and a damping c.
+// With "reduce motion" on, every spring is critically damped: it arrives without bouncing.
+
+const Motion = (() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const S = (x, k = 400, c = 30) => ({ x, v: 0, t: x, k, c: reduce ? 2 * Math.sqrt(k) : c });
+  const step = (s, dt) => {
+    const a = -s.k * (s.x - s.t) - s.c * s.v;
+    s.v += a * dt;
+    s.x += s.v * dt;
+  };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  const timers = [];
+  const after = (sec, fn) => timers.push({ t: sec, fn });
+
+  const comps = [];
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min((now - last) / 1000, 1 / 30);
+    last = now;
+    for (let i = timers.length - 1; i >= 0; i--) {
+      if ((timers[i].t -= dt) <= 0) timers.splice(i, 1)[0].fn();
+    }
+    const sub = 4; // four small steps per frame keep stiff springs stable
+    for (let k = 0; k < sub; k++) comps.forEach((c) => c.frame(dt / sub));
+    comps.forEach((c) => c.render());
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  return { S, step, clamp, after, reduce, register: (c) => comps.push(c) };
+})();
+
+// Navigation links play their move first, then open the page.
+const NAV_DELAY = Motion.reduce ? 0.12 : 0.3;
+const isPlainClick = (e) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+const isDesktop = () => matchMedia('(min-width: 1001px)').matches;
+// offsetParent is always null for position: fixed, so check for a rendered box instead.
+const isShown = (el) => el.getClientRects().length > 0;
+
+/* ---------- Desktop: sidebar that folds to an icon rail ("Sidebar collapse") ---------- */
+
+function initSidebar() {
+  const side = $('side');
+  if (!side) return;
+  const { S, step, clamp, after } = Motion;
+  const OPEN = 236, CLOSED = 72;
+  const col = $('side-col');
+  const hl = $('side-hl');
+  const logo = side.querySelector('.side-logo');
+  const items = [...side.querySelectorAll('.side-it')];
+  // Each label has its own opacity spring, so the names come back one after another.
+  const labels = [...side.querySelectorAll('.lb')].map((el) => ({ el, s: S(1, 300, 26) }));
+
+  let open = document.documentElement.dataset.side !== 'collapsed';
+  const W = S(open ? OPEN : CLOSED, 260, 24); // panel width
+  const R = S(open ? 0 : 1, 300, 22); // 0 = open, 1 = folded: turns the arrow, fades the logo
+  const Y = S(0, 380, 28); // highlight position
+  labels.forEach((l) => { l.s.x = l.s.t = open ? 1 : 0; });
+
+  let cur = items.findIndex((a) => a.hasAttribute('aria-current'));
+  let placed = false;
+
+  function setOpen(o) {
+    open = o;
+    if (o) delete document.documentElement.dataset.side;
+    else document.documentElement.dataset.side = 'collapsed';
+    localStorage.setItem('side', o ? 'open' : 'collapsed');
+    col.setAttribute('aria-expanded', String(o));
+    col.setAttribute('aria-label', o ? 'Collapse menu' : 'Expand menu');
+    W.t = o ? OPEN : CLOSED;
+    R.t = o ? 0 : 1;
+    labels.forEach((l, i) => (o ? after(0.06 + i * 0.04, () => { if (open) l.s.t = 1; }) : (l.s.t = 0)));
+  }
+  col.setAttribute('aria-expanded', String(open));
+  col.setAttribute('aria-label', open ? 'Collapse menu' : 'Expand menu');
+  col.addEventListener('click', () => setOpen(!open));
+
+  items.forEach((a, i) => a.addEventListener('click', (e) => {
+    if (!isPlainClick(e) || i === cur) return;
+    e.preventDefault();
+    items[cur]?.removeAttribute('aria-current');
+    a.setAttribute('aria-current', 'page');
+    cur = i;
+    // A real-time timer: the page opens on time even if the device draws few frames.
+    setTimeout(() => { location.href = a.href; }, NAV_DELAY * 1000);
+  }));
+
+  Motion.register({
+    frame(dt) {
+      if (cur >= 0) Y.t = items[cur].offsetTop;
+      if (!placed && cur >= 0 && isShown(side)) { Y.x = Y.t; placed = true; }
+      [W, R, Y].forEach((s) => step(s, dt));
+      labels.forEach((l) => step(l.s, dt));
+    },
+    render() {
+      side.style.width = W.x.toFixed(2) + 'px';
+      document.body.style.paddingLeft = isDesktop() ? W.x.toFixed(2) + 'px' : '';
+      col.firstElementChild.style.transform = `rotate(${(180 * R.x).toFixed(2)}deg)`;
+      // folded, the arrow takes the logo's place
+      logo.style.opacity = clamp(1 - R.x * 2, 0, 1).toFixed(3);
+      labels.forEach((l) => {
+        const o = clamp(l.s.x, 0, 1);
+        l.el.style.opacity = o.toFixed(3);
+        l.el.style.transform = `translateX(${((1 - o) * -10).toFixed(2)}px)`;
+      });
+      hl.style.transform = `translateY(${Y.x.toFixed(2)}px)`;
+      hl.style.visibility = cur >= 0 ? 'visible' : 'hidden';
+    },
+  });
+}
+
+/* ---------- Phone: tab bar where the current tab shows its name ("Bottom bar") ---------- */
+
+function initBottomBar() {
+  const bar = $('bar');
+  if (!bar) return;
+  const { S, step, clamp, after } = Motion;
+  const hl = $('bar-hl');
+  const tabs = [...bar.querySelectorAll('.bar-it')].map((el) => ({
+    el,
+    nm: el.querySelector('.nm'),
+    svg: el.querySelector('svg'),
+    full: 0,
+    w: S(0, 300, 26), // label width
+    p: S(1, 520, 14), // icon pop
+  }));
+  const X = S(0, 340, 28), Wd = S(0, 340, 28); // highlight position and width
+  let cur = tabs.findIndex((t) => t.el.hasAttribute('aria-current'));
+  let ready = false;
+
+  // Label widths can only be measured while the bar is shown (phone width).
+  function measure() {
+    tabs.forEach((t) => {
+      t.nm.style.width = 'auto';
+      t.nm.style.paddingLeft = '0px';
+      t.full = t.nm.offsetWidth + 8;
+      t.nm.style.width = '0px';
+    });
+    // The current tab starts fully open, so the highlight is measured at its final width.
+    tabs.forEach((t, k) => {
+      const w = k === cur ? t.full : 0;
+      t.w.x = t.w.t = w;
+      t.nm.style.width = w + 'px';
+      t.nm.style.paddingLeft = w ? '8px' : '0px';
+      t.nm.style.opacity = w ? '1' : '0';
+    });
+    ready = true;
+  }
+
+  function pick(i) {
+    tabs[cur]?.el.removeAttribute('aria-current');
+    tabs[i].el.setAttribute('aria-current', 'page');
+    cur = i;
+    tabs.forEach((t, k) => { t.w.t = k === i ? t.full : 0; });
+    tabs[i].p.x = 0.72; // the icon squashes, then pops back
+    tabs[i].p.v = 6;
+  }
+
+  tabs.forEach((t, i) => t.el.addEventListener('click', (e) => {
+    if (!isPlainClick(e) || i === cur) return;
+    e.preventDefault();
+    pick(i);
+    setTimeout(() => { location.href = t.el.href; }, (NAV_DELAY + 0.05) * 1000);
+  }));
+
+  // Very narrow phones: shrink the whole bar a little instead of cutting it off.
+  const fit = () => {
+    const room = window.innerWidth - 24;
+    const scale = Math.min(1, room / bar.offsetWidth);
+    bar.style.transform = `translateX(-50%) scale(${scale.toFixed(4)})`;
+  };
+
+  let first = true;
+  Motion.register({
+    frame(dt) {
+      if (!isShown(bar)) { ready = false; first = true; return; }
+      if (!ready) measure();
+      tabs.forEach((t) => { step(t.w, dt); step(t.p, dt); });
+      if (cur < 0) return;
+      X.t = tabs[cur].el.offsetLeft;
+      Wd.t = tabs[cur].el.offsetWidth;
+      if (first) { X.x = X.t; Wd.x = Wd.t; first = false; }
+      step(X, dt);
+      step(Wd, dt);
+    },
+    render() {
+      if (!ready) return;
+      tabs.forEach((t) => {
+        const w = Math.max(0, t.w.x);
+        const share = t.full ? w / t.full : 0;
+        t.nm.style.width = w.toFixed(2) + 'px';
+        t.nm.style.paddingLeft = clamp(share, 0, 1) * 8 + 'px';
+        t.nm.style.opacity = clamp(share * 1.4 - 0.4, 0, 1).toFixed(3);
+        t.svg.style.transform = `scale(${t.p.x.toFixed(4)})`;
+      });
+      hl.style.transform = `translateX(${X.x.toFixed(2)}px)`;
+      hl.style.width = Wd.x.toFixed(2) + 'px';
+      hl.style.visibility = cur >= 0 ? 'visible' : 'hidden';
+      fit();
+    },
+  });
+}
+
+/* ---------- Every page: theme switch ---------- */
 
 function initThemeToggle() {
-  const toggle = $('theme-toggle');
+  const buttons = [...document.querySelectorAll('[data-theme-toggle]')];
   const show = () => {
     // The label names the action: it switches to the other theme.
-    toggle.textContent = document.documentElement.dataset.theme === 'dark' ? 'Light theme' : 'Dark theme';
+    const label = document.documentElement.dataset.theme === 'dark' ? 'Light theme' : 'Dark theme';
+    buttons.forEach((b) => { (b.querySelector('.lb') ?? b).textContent = label; });
   };
-  toggle.addEventListener('click', () => {
+  buttons.forEach((b) => b.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     localStorage.setItem('theme', next);
     show();
-  });
+  }));
   show();
 }
 
-function initMenu() {
-  const menuToggle = $('menu-toggle');
-  const navLinks = $('nav-links');
-  menuToggle.addEventListener('click', () => {
-    const open = navLinks.classList.toggle('open');
-    menuToggle.setAttribute('aria-expanded', String(open));
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && navLinks.classList.contains('open')) {
-      navLinks.classList.remove('open');
-      menuToggle.setAttribute('aria-expanded', 'false');
-      menuToggle.focus();
-    }
-  });
-}
-
+document.documentElement.classList.add('nav-js');
 initThemeToggle();
-initMenu();
+initSidebar();
+initBottomBar();
 if ($('recent-list')) initHome();
 if ($('cars-list')) initCatalog();
 if ($('rent-dialog')) initRentDialog($('recent-list') ?? $('cars-list'));

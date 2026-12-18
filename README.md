@@ -45,6 +45,17 @@ logs/requests.log      created on first request
 | `/contacts` | phone and office |
 | `/add-car` | form to add a car, with an optional photo |
 
+### Navigation
+
+- Computer (wider than 1000px): a sidebar on the left that folds to an icon rail with the
+  arrow button; the choice is remembered in `localStorage`.
+- Phone: a floating bottom tab bar with five pages; the current tab opens to show its name.
+  FAQ and "Add a car" are linked from the footer of every page.
+- Both are rebuilt from the "Sidebar collapse" and "Bottom bar" components on
+  designbookmark.com with the same spring values (stiffness / damping): sidebar width 260/24,
+  arrow 300/22, highlight 380/28, labels 300/26; tab label 300/26, icon pop 520/14,
+  tab highlight 340/28. The small spring engine is at the end of `public/app.js`.
+
 ## API
 
 | Method | Path | Result |

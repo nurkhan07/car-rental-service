@@ -11,25 +11,43 @@
       var saved = localStorage.getItem('theme');
       var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      // Remember a collapsed sidebar, so the page does not jump on load.
+      if (localStorage.getItem('side') === 'collapsed') document.documentElement.dataset.side = 'collapsed';
     })();
   </script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container nav">
-      <a href="/" class="logo"><img src="/logo.png" alt="Astana Car Rental, home page" width="157" height="48"></a>
-      <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
-      <nav id="nav-links" class="nav-links" aria-label="Main">
-        <a href="/cars">Cars</a>
-        <a href="/how-to-rent">How to rent</a>
-        <a href="/about" aria-current="page">About us</a>
-        <a href="/faq">FAQ</a>
-        <a href="/contacts">Contacts</a>
-        <a href="/add-car">Add a car</a>
-        <button type="button" class="theme-toggle" id="theme-toggle">Dark theme</button>
-      </nav>
-    </div>
+  <header class="topbar">
+    <a href="/" class="logo"><img src="/logo.png" alt="Astana Car Rental, home page" width="157" height="48"></a>
+    <button type="button" class="theme-toggle" data-theme-toggle><span class="lb">Dark theme</span></button>
   </header>
+
+  <aside class="side" id="side">
+    <div class="side-top">
+      <a href="/" class="logo side-logo"><img src="/logo.png" alt="Astana Car Rental, home page" width="157" height="48"></a>
+      <button type="button" class="side-col" id="side-col" aria-label="Collapse menu" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg></button>
+    </div>
+    <nav class="side-list" id="side-list" aria-label="Main">
+      <span class="side-hl" id="side-hl" aria-hidden="true"></span>
+      <a class="side-it" href="/" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg><span class="lb">Home</span></a>
+      <a class="side-it" href="/cars" title="Cars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 15.5v-3l2-4.5a2 2 0 0 1 1.8-1.2h9.4a2 2 0 0 1 1.8 1.2l2 4.5v3a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1z"/><path d="M3.5 12.5h17"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></svg><span class="lb">Cars</span></a>
+      <a class="side-it" href="/how-to-rent" title="How to rent"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20.5v3M17 12v2.5"/></svg><span class="lb">How to rent</span></a>
+      <a class="side-it" href="/about" title="About us" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg><span class="lb">About us</span></a>
+      <a class="side-it" href="/faq" title="FAQ"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.9" r=".6" fill="currentColor"/></svg><span class="lb">FAQ</span></a>
+      <a class="side-it" href="/contacts" title="Contacts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h3l1.5 4-2 1.3a10 10 0 0 0 5.7 5.7l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A16 16 0 0 1 4.5 6.2 2 2 0 0 1 6.5 4z"/></svg><span class="lb">Contacts</span></a>
+      <a class="side-it" href="/add-car" title="Add a car"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8.5v7M8.5 12h7"/></svg><span class="lb">Add a car</span></a>
+    </nav>
+    <button type="button" class="side-theme" data-theme-toggle title="Switch theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></svg><span class="lb">Dark theme</span></button>
+  </aside>
+
+  <nav class="bar" id="bar" aria-label="Main">
+    <span class="bar-hl" id="bar-hl" aria-hidden="true"></span>
+    <a class="bar-it" href="/" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg><span class="nm">Home</span></a>
+    <a class="bar-it" href="/cars" aria-label="Cars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 15.5v-3l2-4.5a2 2 0 0 1 1.8-1.2h9.4a2 2 0 0 1 1.8 1.2l2 4.5v3a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1z"/><path d="M3.5 12.5h17"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/></svg><span class="nm">Cars</span></a>
+    <a class="bar-it" href="/how-to-rent" aria-label="How to rent"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20.5v3M17 12v2.5"/></svg><span class="nm">Renting</span></a>
+    <a class="bar-it" href="/about" aria-label="About us" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg><span class="nm">About</span></a>
+    <a class="bar-it" href="/contacts" aria-label="Contacts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h3l1.5 4-2 1.3a10 10 0 0 0 5.7 5.7l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A16 16 0 0 1 4.5 6.2 2 2 0 0 1 6.5 4z"/></svg><span class="nm">Contacts</span></a>
+  </nav>
 
   <main>
     <section class="page-head">
@@ -85,7 +103,7 @@
 
   <footer class="site-footer">
     <div class="container footer-row">
-      <p>Phone: <a href="tel:+77172000000">+7 (7172) 00-00-00</a> · <a href="/contacts">Office and hours</a></p>
+      <p>Phone: <a href="tel:+77172000000">+7 (7172) 00-00-00</a> · <a href="/faq">FAQ</a> · <a href="/add-car">Add a car</a></p>
       <p class="disclaimer">WT2 student project. The company and its phone number are fictional.</p>
     </div>
   </footer>

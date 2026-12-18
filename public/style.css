@@ -102,48 +102,33 @@ h3 { font-size: 1.35rem; }
 a[href], button, summary, select, label:has(input[type="checkbox"]), input[type="checkbox"], input[type="date"], input[type="file"] { cursor: pointer; }
 button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 
-/* Header */
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: 10;
+/* Navigation. Desktop: a dark sidebar that folds to an icon rail ("Sidebar collapse").
+   Phone: a floating tab bar where the current tab opens to show its name ("Bottom bar").
+   Both move on the springs from the original components (see app.js); this file sets
+   the resting look, so the menus also work before or without JavaScript. */
+:root { --side-open: 236px; --side-closed: 72px; }
+
+.logo { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+/* The owner's logo: black line art on a transparent background, turned white on dark surfaces */
+.logo img { display: block; height: 44px; width: auto; }
+[data-theme="dark"] .logo img, .side .logo img { filter: invert(1); }
+
+.side svg, .bar svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.side :focus-visible, .bar :focus-visible { outline-color: var(--yellow); }
+
+/* Phone header: logo and theme switch (the pages themselves are in the bottom bar) */
+.topbar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
   background: var(--page);
   border-bottom: 1px solid var(--border);
 }
-.nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; }
-.logo {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-family: var(--font-head);
-  font-stretch: condensed;
-  font-weight: 700;
-  font-size: 1.7rem;
-  letter-spacing: 0.01em;
-  color: var(--text);
-  text-decoration: none;
-}
-/* The owner's logo: black line art on a transparent background, turned white in the dark theme */
-.logo img { display: block; height: 48px; width: auto; }
-[data-theme="dark"] .logo img { filter: invert(1); }
-.nav-links { display: flex; align-items: center; gap: 4px; }
-.nav-links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 12px;
-  color: var(--text);
-  font-weight: 500;
-  text-decoration: none;
-}
-.nav-links a:hover { color: var(--link); }
-.nav-links a:active { opacity: 0.7; }
-/* Current page: bold with a yellow bar, so it is not marked by colour alone */
-.nav-links a[aria-current="page"] { font-weight: 700; box-shadow: inset 0 -3px 0 var(--yellow); }
 .theme-toggle {
   min-height: 44px;
-  margin-left: 10px;
-  padding: 0 18px;
+  padding: 0 16px;
   font: inherit;
   font-weight: 600;
   color: var(--text);
@@ -153,7 +138,127 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 }
 .theme-toggle:hover { border-color: var(--text); }
 .theme-toggle:active { background: var(--band); }
-.menu-toggle { display: none; }
+
+/* Sidebar */
+body { padding-left: var(--side-open); }
+[data-side="collapsed"] body { padding-left: var(--side-closed); }
+.side {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 20;
+  width: var(--side-open);
+  display: flex;
+  flex-direction: column;
+  padding: 14px 12px 18px;
+  background: var(--dark);
+  color: #e9e9e9;
+  border-right: 1px solid #2c2c2c;
+  overflow: hidden;
+}
+[data-side="collapsed"] .side { width: var(--side-closed); }
+.side-top { position: relative; display: flex; align-items: center; height: 56px; margin-bottom: 18px; padding-left: 6px; }
+.side-logo img { height: 40px; }
+.side-col {
+  position: absolute;
+  right: 0;
+  top: 6px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
+}
+.side-col:hover { background: rgba(255, 255, 255, 0.16); }
+.side-col:active { background: rgba(255, 255, 255, 0.24); }
+.side-col svg { width: 20px; height: 20px; will-change: transform; }
+.side-list { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.side-it {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 13px;
+  border-radius: 999px;
+  color: #b8b8b8;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.25s;
+}
+.side-it:hover { color: #fff; }
+.side-it:active { opacity: 0.8; }
+.side-it svg { width: 22px; height: 22px; flex: none; }
+.side-it .lb { margin-left: 14px; }
+.lb { display: inline-block; white-space: nowrap; will-change: transform, opacity; }
+/* Current page: dark text on the yellow pill (and the pill itself), never colour alone */
+.side-it[aria-current="page"], .side-it.on { color: #161616; }
+.side-it[aria-current="page"] { background: var(--yellow); }
+.nav-js .side-it[aria-current="page"] { background: none; }
+.side-hl { position: absolute; left: 0; right: 0; top: 0; height: 48px; border-radius: 999px; background: var(--yellow); opacity: 0; will-change: transform; }
+.nav-js .side-hl { opacity: 1; }
+.side-theme {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  color: #e9e9e9;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.side-theme:hover { background: rgba(255, 255, 255, 0.16); }
+.side-theme:active { background: rgba(255, 255, 255, 0.24); }
+.side-theme svg { width: 22px; height: 22px; flex: none; }
+.side-theme .lb { margin-left: 14px; }
+[data-side="collapsed"] .side .lb, [data-side="collapsed"] .side-logo { opacity: 0; }
+
+/* Bottom bar (phone) */
+.bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 20;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 26px;
+  background: var(--dark);
+  border: 1px solid #2c2c2c;
+  /* the bar floats over the page, so it is the one element with a shadow besides the dialog */
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+.bar-it {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 13px;
+  border-radius: 999px;
+  color: #b8b8b8;
+  text-decoration: none;
+  overflow: hidden;
+  transition: color 0.25s;
+}
+.bar-it:active { opacity: 0.8; }
+.bar-it[aria-current="page"], .bar-it.on { color: #161616; }
+.bar-it[aria-current="page"] { background: var(--yellow); }
+.nav-js .bar-it[aria-current="page"] { background: none; }
+.bar-it svg { width: 22px; height: 22px; flex: none; will-change: transform; }
+.nm { display: block; overflow: hidden; white-space: nowrap; font-size: 0.875rem; font-weight: 600; width: 0; opacity: 0; }
+.bar-it[aria-current="page"] .nm { width: auto; opacity: 1; padding-left: 8px; }
+.bar-hl { position: absolute; left: 0; top: 8px; height: 44px; border-radius: 999px; background: var(--yellow); opacity: 0; will-change: transform, width; }
+.nav-js .bar-hl { opacity: 1; }
 
 /* Buttons */
 .btn {
@@ -444,25 +549,12 @@ dialog::backdrop { background: rgba(10, 10, 10, 0.65); }
   .page-head { padding: 36px 0 30px; }
 }
 
-/* Seven header items do not fit below ~1000px, so the menu folds earlier than the forms */
+/* Phone and tablet: the sidebar gives way to the top bar and the bottom tab bar */
 @media (max-width: 1000px) {
-  .menu-toggle {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 18px;
-    font: inherit;
-    font-weight: 600;
-    color: var(--text);
-    background: transparent;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-  }
-  .nav { flex-wrap: wrap; }
-  .nav-links { display: none; width: 100%; flex-direction: column; align-items: stretch; padding: 4px 0 18px; }
-  .nav-links.open { display: flex; }
-  .nav-links a[aria-current="page"] { box-shadow: inset 4px 0 0 var(--yellow); padding-left: 16px; }
-  .theme-toggle { margin: 10px 0 0; }
+  body, [data-side="collapsed"] body { padding-left: 0; padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+  .side { display: none; }
+  .topbar { display: flex; }
+  .bar { display: flex; }
   .form-grid { grid-template-columns: 1fr; }
   .toolbar label { flex: 1 1 100%; }
   .terms th { width: 40%; }
