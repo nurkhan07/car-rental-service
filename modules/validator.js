@@ -1,4 +1,6 @@
-// Validates the body of POST /api/cars. Returns { errors, car }.
+// Validates the body of POST /api/cars. Returns { errors, car, photo }.
+import { parsePhoto } from './photos.js';
+
 export const CATEGORIES = ['economy', 'sedan', 'suv', 'minivan', 'luxury'];
 export const TRANSMISSIONS = ['automatic', 'manual'];
 
@@ -10,6 +12,9 @@ export function validateCar(body) {
   }
 
   const { brand, model, year, category, transmission, seats, pricePerDay, available, features } = body;
+  // The photo is optional; when it is sent it must be a real JPG, PNG or WebP image.
+  const photo = body.photo === undefined || body.photo === null ? null : parsePhoto(body.photo);
+  if (photo?.error) errors.push(photo.error);
   const currentYear = new Date().getFullYear();
 
   if (typeof brand !== 'string' || brand.trim() === '') {
@@ -45,6 +50,7 @@ export function validateCar(body) {
   // Only known fields are kept; any id sent by the client is ignored.
   return {
     errors: [],
+    photo,
     car: {
       brand: brand.trim(),
       model: model.trim(),

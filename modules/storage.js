@@ -48,6 +48,16 @@ export async function getById(id) {
   return cars.find((car) => car.id === id) ?? null;
 }
 
+// Changes some fields of one car and saves the file. Returns the updated car or null.
+export async function update(id, changes) {
+  const cars = await readCars();
+  const index = cars.findIndex((car) => car.id === id);
+  if (index === -1) return null;
+  cars[index] = { ...cars[index], ...changes, id };
+  await saveCars(cars);
+  return cars[index];
+}
+
 export async function create(data) {
   const cars = await readCars();
   const car = { id: randomUUID(), ...data, addedAt: new Date().toISOString().slice(0, 10) };

@@ -8,6 +8,8 @@ const MIME_TYPES = {
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
 };
@@ -45,11 +47,11 @@ const MAX_BODY_SIZE = 1_000_000; // 1 MB
 export class BadRequestError extends Error {}
 
 // Reads the body from the request stream and parses it as JSON.
-export async function readJsonBody(req) {
+export async function readJsonBody(req, maxSize = MAX_BODY_SIZE) {
   let raw = '';
   for await (const chunk of req) {
     raw += chunk;
-    if (raw.length > MAX_BODY_SIZE) throw new BadRequestError('Request body is too large');
+    if (raw.length > maxSize) throw new BadRequestError('Request body is too large');
   }
   if (raw.trim() === '') throw new BadRequestError('Request body is empty, expected JSON');
   try {

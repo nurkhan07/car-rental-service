@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add a car · AstanaDrive</title>
+  <link rel="stylesheet" href="/style.css">
+  <script>
+    // Apply the saved theme (or the system one) before the page is drawn, so it does not flash.
+    (function () {
+      var saved = localStorage.getItem('theme');
+      var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a href="/" class="logo">AstanaDrive</a>
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
+      <nav id="nav-links" class="nav-links" aria-label="Main">
+        <a href="/cars">Cars</a>
+        <a href="/how-to-rent">How to rent</a>
+        <a href="/about">About us</a>
+        <a href="/faq">FAQ</a>
+        <a href="/contacts">Contacts</a>
+        <a href="/add-car" aria-current="page">Add a car</a>
+        <button type="button" class="theme-toggle" id="theme-toggle">Dark theme</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="container narrow">
+      <h1 class="lane">Add a car</h1>
+      <p class="hint">For staff. The car is saved on the server and appears on the <a href="/cars">Cars</a> page.</p>
+      <form id="car-form" class="form-grid" novalidate>
+        <label>Brand <input name="brand" placeholder="e.g. Toyota" maxlength="40"></label>
+        <label>Model <input name="model" placeholder="e.g. Corolla" maxlength="40"></label>
+        <label>Year <input name="year" type="number" inputmode="numeric" min="1990" step="1" placeholder="1990 – 2027"></label>
+        <label>Category
+          <select name="category">
+            <option value="">Choose…</option>
+            <option value="economy">Economy</option>
+            <option value="sedan">Sedan</option>
+            <option value="suv">SUV</option>
+            <option value="minivan">Minivan</option>
+            <option value="luxury">Luxury</option>
+          </select>
+        </label>
+        <label>Transmission
+          <select name="transmission">
+            <option value="automatic">Automatic</option>
+            <option value="manual">Manual</option>
+          </select>
+        </label>
+        <label>Seats <input name="seats" type="number" inputmode="numeric" min="2" max="9" step="1" placeholder="2 – 9"></label>
+        <label>Price per day, ₸ <input name="pricePerDay" type="number" inputmode="numeric" min="1000" step="500" placeholder="e.g. 20000"></label>
+        <label>Features <input name="features" placeholder="Comma separated"></label>
+
+        <div class="full photo-field">
+          <label for="car-photo">Photo (optional): JPG, PNG or WebP, up to 3 MB</label>
+          <input type="file" id="car-photo" name="photo" accept="image/jpeg,image/png,image/webp">
+          <div id="photo-preview" class="photo-preview" hidden>
+            <img id="photo-preview-img" alt="Preview of the chosen photo" width="320" height="200">
+            <button type="button" id="photo-remove" class="btn btn-secondary btn-small">Remove photo</button>
+          </div>
+        </div>
+
+        <label class="checkbox full"><input name="available" type="checkbox" checked> Available now</label>
+        <div class="full form-actions">
+          <button type="submit" class="btn btn-primary">Add car</button>
+          <p id="form-message" class="message" role="status"></p>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <p>Phone: <a href="tel:+77172000000">+7 (7172) 00-00-00</a> · <a href="/contacts">Office and hours</a></p>
+      <p class="disclaimer">WT2 student project. The company and its phone number are fictional.</p>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

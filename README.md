@@ -22,27 +22,42 @@ Requires Node.js 22+ (uses `import.meta.dirname`).
 ```
 server.js              creates the server, connects logger and router
 modules/router.js      matches method + path, calls handlers, catches errors (500)
-modules/storage.js     getAll / getById / create on data/cars.json (async fs)
+modules/storage.js     getAll / getById / create / update on data/cars.json (async fs)
 modules/validator.js   checks the POST body
+modules/photos.js      checks uploaded photos and saves them to data/photos
 modules/http-utils.js  sendJson, sendError, sendFile, readJsonBody
 modules/logger.js      logs every request to terminal and logs/requests.log
 data/cars.json         10 cars
-public/                index.html, style.css, app.js (frontend)
+data/photos/           uploaded car photos
+public/                one HTML file per page, style.css, app.js
 logs/requests.log      created on first request
 ```
+
+## Pages
+
+| URL | Page |
+|---|---|
+| `/` | home: fleet numbers and recently added cars |
+| `/cars` | all cars with filter, search, sorting, rent dialog, "Add photo" |
+| `/how-to-rent` | steps and what you need |
+| `/about` | about the (fictional) company and sample rental terms |
+| `/faq` | questions |
+| `/contacts` | phone and office |
+| `/add-car` | form to add a car, with an optional photo |
 
 ## API
 
 | Method | Path | Result |
 |---|---|---|
-| GET | `/` | HTML page |
-| GET | `/style.css`, `/app.js` | static files |
 | GET | `/api/cars` | all cars |
 | GET | `/api/cars?category=suv` | filtered cars (`[]` if none) |
 | GET | `/api/cars/:id` | one car, or 404 |
 | POST | `/api/cars` | creates a car: 201, or 400 |
+| POST | `/api/cars/:id/photo` | adds or replaces the photo: 200, 400 or 404 |
+| GET | `/photos/:name` | an uploaded photo, or the HTML 404 page |
 | other method on `/api/cars` | | 405 + `Allow: GET, POST` |
 | other method on `/api/cars/:id` | | 405 + `Allow: GET` |
+| other method on `/api/cars/:id/photo` | | 405 + `Allow: POST` |
 | unknown `/api/...` | | 404 JSON |
 | unknown other path | | 404 HTML |
 
@@ -60,10 +75,20 @@ Example POST body:
   "seats": 5,
   "pricePerDay": 20000,
   "available": true,
-  "features": ["bluetooth", "rear camera"]
+  "features": ["bluetooth", "rear camera"],
+  "photo": "data:image/jpeg;base64,..."
 }
 ```
 
 Required: `brand`, `model`, `year` (1990 to next year), `category`, `seats` (2 to 9),
-`pricePerDay` (> 0). Optional: `transmission`, `available`, `features`.
+`pricePerDay` (> 0). Optional: `transmission`, `available`, `features`, `photo`.
 The `id` is generated on the server with `crypto.randomUUID()`.
+
+### Photos
+
+- Sent as a data URL inside JSON, so no multipart parser is needed.
+- The browser makes the image at most 1280px wide or high before sending it.
+- The server accepts JPG, PNG and WebP up to 3 MB and checks the first bytes of the
+  file, so a text file renamed to `.png` is rejected with 400.
+- Files get a random name (`crypto.randomUUID()`) and are served from `/photos/`.
+  Only names in that format are served, so `/photos/../server.js` cannot leak files.

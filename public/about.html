@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About us · AstanaDrive</title>
+  <link rel="stylesheet" href="/style.css">
+  <script>
+    // Apply the saved theme (or the system one) before the page is drawn, so it does not flash.
+    (function () {
+      var saved = localStorage.getItem('theme');
+      var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a href="/" class="logo">AstanaDrive</a>
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
+      <nav id="nav-links" class="nav-links" aria-label="Main">
+        <a href="/cars">Cars</a>
+        <a href="/how-to-rent">How to rent</a>
+        <a href="/about" aria-current="page">About us</a>
+        <a href="/faq">FAQ</a>
+        <a href="/contacts">Contacts</a>
+        <a href="/add-car">Add a car</a>
+        <button type="button" class="theme-toggle" id="theme-toggle">Dark theme</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="container narrow">
+      <h1 class="lane">About us</h1>
+      <p class="lead">AstanaDrive is a fictional car rental company made for a university project (WT2, Assignment 1). The list of cars on this site comes from the project's own server, so it always matches the data file and shows which cars are free.</p>
+      <table class="terms">
+        <caption>Rental terms <small>(sample terms, used by the price calculator)</small></caption>
+        <tbody>
+          <tr><th scope="row">Price</th><td>Per day, as shown on the car. Basic insurance is included.</td></tr>
+          <tr><th scope="row">Long rentals</th><td>−10% from 7 days, −20% from 30 days.</td></tr>
+          <tr><th scope="row">Delivery</th><td>5 000 ₸ to any address in the city.</td></tr>
+          <tr><th scope="row">Mileage</th><td>300 km per day included, then 50 ₸ per km.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <p>Phone: <a href="tel:+77172000000">+7 (7172) 00-00-00</a> · <a href="/contacts">Office and hours</a></p>
+      <p class="disclaimer">WT2 student project. The company and its phone number are fictional.</p>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

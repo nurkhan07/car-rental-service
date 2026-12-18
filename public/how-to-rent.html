@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to rent a car · AstanaDrive</title>
+  <link rel="stylesheet" href="/style.css">
+  <script>
+    // Apply the saved theme (or the system one) before the page is drawn, so it does not flash.
+    (function () {
+      var saved = localStorage.getItem('theme');
+      var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a href="/" class="logo">AstanaDrive</a>
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
+      <nav id="nav-links" class="nav-links" aria-label="Main">
+        <a href="/cars">Cars</a>
+        <a href="/how-to-rent" aria-current="page">How to rent</a>
+        <a href="/about">About us</a>
+        <a href="/faq">FAQ</a>
+        <a href="/contacts">Contacts</a>
+        <a href="/add-car">Add a car</a>
+        <button type="button" class="theme-toggle" id="theme-toggle">Dark theme</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="container how-grid">
+      <div>
+        <h1 class="lane">How to rent a car</h1>
+        <ol class="steps">
+          <li>Find a car on the <a href="/cars">Cars</a> page and press <b>Rent</b>.</li>
+          <li>Choose pick-up and return dates. The total price appears right away.</li>
+          <li>Call the office with the car name and dates. The manager checks that the car is free and books it.</li>
+          <li>Sign the contract at the office, pay the deposit and get the keys. If you chose delivery, the car is brought to your address.</li>
+        </ol>
+      </div>
+      <aside class="requirements">
+        <h2>You will need</h2>
+        <ul>
+          <li>Age 21 or older</li>
+          <li>Driving licence, at least 2 years of experience</li>
+          <li>ID card or passport</li>
+          <li>Refundable deposit: 50 000 ₸, or 100 000 ₸ for luxury cars</li>
+        </ul>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <p>Phone: <a href="tel:+77172000000">+7 (7172) 00-00-00</a> · <a href="/contacts">Office and hours</a></p>
+      <p class="disclaimer">WT2 student project. The company and its phone number are fictional.</p>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

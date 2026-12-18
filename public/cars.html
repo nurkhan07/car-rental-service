@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cars · AstanaDrive</title>
+  <link rel="stylesheet" href="/style.css">
+  <script>
+    // Apply the saved theme (or the system one) before the page is drawn, so it does not flash.
+    (function () {
+      var saved = localStorage.getItem('theme');
+      var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a href="/" class="logo">AstanaDrive</a>
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
+      <nav id="nav-links" class="nav-links" aria-label="Main">
+        <a href="/cars" aria-current="page">Cars</a>
+        <a href="/how-to-rent">How to rent</a>
+        <a href="/about">About us</a>
+        <a href="/faq">FAQ</a>
+        <a href="/contacts">Contacts</a>
+        <a href="/add-car">Add a car</a>
+        <button type="button" class="theme-toggle" id="theme-toggle">Dark theme</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page section-cars">
+    <div class="container">
+      <h1 class="lane">Cars</h1>
+
+      <div class="toolbar">
+        <label>Category
+          <select id="category-filter">
+            <option value="">All categories</option>
+            <option value="economy">Economy</option>
+            <option value="sedan">Sedan</option>
+            <option value="suv">SUV</option>
+            <option value="minivan">Minivan</option>
+            <option value="luxury">Luxury</option>
+          </select>
+        </label>
+        <label>Search
+          <input id="search" type="search" placeholder="Brand or model">
+        </label>
+        <label>Sort by
+          <select id="sort">
+            <option value="">Default</option>
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+            <option value="year-desc">Newest first</option>
+          </select>
+        </label>
+        <label class="checkbox"><input id="only-available" type="checkbox"> Only available</label>
+      </div>
+
+      <p id="list-message" class="message" role="status"></p>
+      <div id="cars-list" class="cards"></div>
+
+      <!-- One hidden file input is shared by every "Add photo" button on the page -->
+      <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp" hidden>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <p>Phone: <a href="tel:+77172000000">+7 (7172) 00-00-00</a> · <a href="/contacts">Office and hours</a></p>
+      <p class="disclaimer">WT2 student project. The company and its phone number are fictional.</p>
+    </div>
+  </footer>
+
+  <dialog id="rent-dialog" aria-labelledby="rent-title">
+    <form method="dialog" id="rent-form">
+      <button class="dialog-close" value="cancel" aria-label="Close">×</button>
+      <h2 id="rent-title">Rent a car</h2>
+      <p id="rent-car" class="rent-car"></p>
+      <div class="form-grid">
+        <label>Pick-up date <input type="date" id="rent-from" required></label>
+        <label>Return date <input type="date" id="rent-to" required></label>
+      </div>
+      <label class="checkbox"><input type="checkbox" id="rent-delivery"> Delivery to my address (+5 000 ₸)</label>
+      <div class="rent-summary" id="rent-summary" aria-live="polite"></div>
+      <p class="rent-note">Booking is done by phone: call with the car name and dates.</p>
+      <div class="dialog-actions">
+        <a class="btn btn-primary" href="tel:+77172000000">Call +7 (7172) 00-00-00</a>
+        <button class="btn btn-secondary" value="cancel">Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/app.js"></script>
+</body>
+</html>

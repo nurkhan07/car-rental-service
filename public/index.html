@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AstanaDrive · Car Rental Service</title>
+  <title>AstanaDrive · Car rental in Astana</title>
   <link rel="stylesheet" href="/style.css">
   <script>
     // Apply the saved theme (or the system one) before the page is drawn, so it does not flash.
@@ -17,168 +17,47 @@
 <body>
   <header class="site-header">
     <div class="container nav">
-      <a href="#top" class="logo">AstanaDrive</a>
-      <button class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
-      <nav id="nav-links" class="nav-links">
-        <a href="#cars">Cars</a>
-        <a href="#how">How to rent</a>
-        <a href="#about">About us</a>
-        <a href="#faq">FAQ</a>
-        <a href="#add">Add a car</a>
-        <a href="#contacts">Contacts</a>
+      <a href="/" class="logo">AstanaDrive</a>
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
+      <nav id="nav-links" class="nav-links" aria-label="Main">
+        <a href="/cars">Cars</a>
+        <a href="/how-to-rent">How to rent</a>
+        <a href="/about">About us</a>
+        <a href="/faq">FAQ</a>
+        <a href="/contacts">Contacts</a>
+        <a href="/add-car">Add a car</a>
         <button type="button" class="theme-toggle" id="theme-toggle">Dark theme</button>
       </nav>
     </div>
   </header>
 
-  <main id="top">
+  <main>
     <section class="intro">
       <div class="container">
         <h1 class="lane">Car rental in Astana</h1>
-        <p class="lead">Daily rental of economy cars, sedans, SUVs, minivans and premium cars. Choose a car below and calculate the price for your dates.</p>
+        <p class="lead">Daily rental of economy cars, sedans, SUVs, minivans and premium cars. Pick a car, choose your dates and see the price before you call.</p>
         <p class="fleet-line" aria-live="polite">
           <span id="stat-total">–</span> cars in the fleet ·
           <span id="stat-available">–</span> available now ·
           from <span id="stat-min">–</span> ₸ a day
         </p>
+        <p class="intro-actions"><a class="btn btn-primary" href="/cars">Choose a car</a></p>
       </div>
     </section>
 
-    <section id="cars" class="section-cars">
+    <section class="section-cars">
       <div class="container">
-        <h2 class="lane">Cars</h2>
-
-        <div class="toolbar">
-          <label>Category
-            <select id="category-filter">
-              <option value="">All categories</option>
-              <option value="economy">Economy</option>
-              <option value="sedan">Sedan</option>
-              <option value="suv">SUV</option>
-              <option value="minivan">Minivan</option>
-              <option value="luxury">Luxury</option>
-            </select>
-          </label>
-          <label>Search
-            <input id="search" type="search" placeholder="Brand or model">
-          </label>
-          <label>Sort by
-            <select id="sort">
-              <option value="">Default</option>
-              <option value="price-asc">Price: low to high</option>
-              <option value="price-desc">Price: high to low</option>
-              <option value="year-desc">Newest first</option>
-            </select>
-          </label>
-          <label class="checkbox"><input id="only-available" type="checkbox"> Only available</label>
-        </div>
-
+        <h2 class="lane">Recently added</h2>
         <p id="list-message" class="message" role="status"></p>
-        <div id="cars-list" class="cards"></div>
-      </div>
-    </section>
-
-    <section id="how" class="section-how">
-      <div class="container how-grid">
-        <div>
-          <h2 class="lane">How to rent a car</h2>
-          <ol class="steps">
-            <li>Find a car in the list and press <b>Rent</b>.</li>
-            <li>Choose pick-up and return dates. The total price appears right away.</li>
-            <li>Call the office with the car name and dates. The manager checks that the car is free and books it.</li>
-            <li>Sign the contract at the office, pay the deposit and get the keys. If you chose delivery, the car is brought to your address.</li>
-          </ol>
-        </div>
-        <aside class="requirements">
-          <h3>You will need</h3>
-          <ul>
-            <li>Age 21 or older</li>
-            <li>Driving licence, at least 2 years of experience</li>
-            <li>ID card or passport</li>
-            <li>Refundable deposit: 50 000 ₸, or 100 000 ₸ for luxury cars</li>
-          </ul>
-        </aside>
-      </div>
-    </section>
-
-    <section id="about" class="section-about">
-      <div class="container narrow">
-        <h2 class="lane">About us</h2>
-        <p>AstanaDrive is a fictional car rental company made for a university project (WT2, Assignment 1). The list of cars on this page comes from the project's own server, so it always matches the data file and shows which cars are free.</p>
-        <table class="terms">
-          <caption>Rental terms <small>(sample terms, used by the price calculator)</small></caption>
-          <tbody>
-            <tr><th scope="row">Price</th><td>Per day, as shown on the car. Basic insurance is included.</td></tr>
-            <tr><th scope="row">Long rentals</th><td>−10% from 7 days, −20% from 30 days.</td></tr>
-            <tr><th scope="row">Delivery</th><td>5 000 ₸ to any address in the city.</td></tr>
-            <tr><th scope="row">Mileage</th><td>300 km per day included, then 50 ₸ per km.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="faq" class="section-faq">
-      <div class="container narrow">
-        <h2 class="lane">Questions</h2>
-        <details>
-          <summary>Can I drive the car outside Astana?</summary>
-          <p>Yes, within Kazakhstan. Tell the manager your route when you book.</p>
-        </details>
-        <details>
-          <summary>When do I get my deposit back?</summary>
-          <p>When you return the car, if it has no new damage and the fuel level is the same as at pick-up.</p>
-        </details>
-        <details>
-          <summary>Can I cancel a booking?</summary>
-          <p>Yes, free of charge up to 24 hours before pick-up.</p>
-        </details>
-      </div>
-    </section>
-
-    <section id="add" class="section-add">
-      <div class="container narrow">
-        <h2 class="lane">Add a car</h2>
-        <p class="hint">For staff. The car is saved on the server and appears in the list.</p>
-        <form id="car-form" class="form-grid" novalidate>
-          <label>Brand <input name="brand" placeholder="e.g. Toyota" maxlength="40"></label>
-          <label>Model <input name="model" placeholder="e.g. Corolla" maxlength="40"></label>
-          <label>Year <input name="year" type="number" inputmode="numeric" min="1990" step="1" placeholder="1990 – 2027"></label>
-          <label>Category
-            <select name="category">
-              <option value="">Choose…</option>
-              <option value="economy">Economy</option>
-              <option value="sedan">Sedan</option>
-              <option value="suv">SUV</option>
-              <option value="minivan">Minivan</option>
-              <option value="luxury">Luxury</option>
-            </select>
-          </label>
-          <label>Transmission
-            <select name="transmission">
-              <option value="automatic">Automatic</option>
-              <option value="manual">Manual</option>
-            </select>
-          </label>
-          <label>Seats <input name="seats" type="number" inputmode="numeric" min="2" max="9" step="1" placeholder="2 – 9"></label>
-          <label>Price per day, ₸ <input name="pricePerDay" type="number" inputmode="numeric" min="1000" step="500" placeholder="e.g. 20000"></label>
-          <label>Features <input name="features" placeholder="Comma separated"></label>
-          <label class="checkbox full"><input name="available" type="checkbox" checked> Available now</label>
-          <div class="full form-actions">
-            <button type="submit" class="btn btn-primary">Add car</button>
-            <p id="form-message" class="message" role="status"></p>
-          </div>
-        </form>
+        <div id="recent-list" class="cards"></div>
+        <p><a href="/cars">See all cars, with filters and sorting</a></p>
       </div>
     </section>
   </main>
 
-  <footer id="contacts" class="site-footer">
+  <footer class="site-footer">
     <div class="container footer-row">
-      <div>
-        <h2>Contacts</h2>
-        <p>Phone: <a href="tel:+77172000000">+7 (7172) 00-00-00</a></p>
-        <p>Office: Astana, open every day 08:00–22:00</p>
-      </div>
+      <p>Phone: <a href="tel:+77172000000">+7 (7172) 00-00-00</a> · <a href="/contacts">Office and hours</a></p>
       <p class="disclaimer">WT2 student project. The company and its phone number are fictional.</p>
     </div>
   </footer>

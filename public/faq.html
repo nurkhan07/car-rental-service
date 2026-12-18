@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Questions · AstanaDrive</title>
+  <link rel="stylesheet" href="/style.css">
+  <script>
+    // Apply the saved theme (or the system one) before the page is drawn, so it does not flash.
+    (function () {
+      var saved = localStorage.getItem('theme');
+      var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a href="/" class="logo">AstanaDrive</a>
+      <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
+      <nav id="nav-links" class="nav-links" aria-label="Main">
+        <a href="/cars">Cars</a>
+        <a href="/how-to-rent">How to rent</a>
+        <a href="/about">About us</a>
+        <a href="/faq" aria-current="page">FAQ</a>
+        <a href="/contacts">Contacts</a>
+        <a href="/add-car">Add a car</a>
+        <button type="button" class="theme-toggle" id="theme-toggle">Dark theme</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="container narrow">
+      <h1 class="lane">Questions</h1>
+      <details>
+        <summary>Can I drive the car outside Astana?</summary>
+        <p>Yes, within Kazakhstan. Tell the manager your route when you book.</p>
+      </details>
+      <details>
+        <summary>Is there a mileage limit?</summary>
+        <p>300 km per day are included. Each extra kilometre costs 50 ₸.</p>
+      </details>
+      <details>
+        <summary>When do I get my deposit back?</summary>
+        <p>When you return the car, if it has no new damage and the fuel level is the same as at pick-up.</p>
+      </details>
+      <details>
+        <summary>Can I cancel a booking?</summary>
+        <p>Yes, free of charge up to 24 hours before pick-up.</p>
+      </details>
+      <p class="hint-after">Did not find your question? <a href="/contacts">Call or visit the office</a>.</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <p>Phone: <a href="tel:+77172000000">+7 (7172) 00-00-00</a> · <a href="/contacts">Office and hours</a></p>
+      <p class="disclaimer">WT2 student project. The company and its phone number are fictional.</p>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
