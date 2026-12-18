@@ -1253,6 +1253,37 @@ function initSidebar() {
   });
 }
 
+/* ---------- Phone: "More" button with FAQ, Add a car and Dashboard ---------- */
+
+function initMoreSheet() {
+  const button = $('bar-more');
+  const sheet = $('more-sheet');
+  if (!button || !sheet) return;
+
+  const open = () => {
+    // line the sheet up with the right end of the bar (the bar may be scaled on narrow phones)
+    const r = $('bar').getBoundingClientRect();
+    sheet.style.right = `${Math.max(12, innerWidth - r.right)}px`;
+    sheet.style.bottom = `${innerHeight - r.top + 10}px`;
+    sheet.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    sheet.querySelector('a').focus();
+  };
+  const close = (returnFocus = true) => {
+    if (sheet.hidden) return;
+    sheet.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+    if (returnFocus) button.focus();
+  };
+
+  button.addEventListener('click', () => (sheet.hidden ? open() : close()));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  document.addEventListener('pointerdown', (e) => {
+    if (!sheet.contains(e.target) && !button.contains(e.target)) close(false);
+  });
+  addEventListener('resize', () => close(false));
+}
+
 /* ---------- Phone: tab bar where the current tab shows its name ("Bottom bar") ---------- */
 
 function initBottomBar() {
@@ -1394,6 +1425,7 @@ document.documentElement.classList.add('nav-js');
 initThemeToggle();
 initSidebar();
 initBottomBar();
+initMoreSheet();
 if ($('recent-list')) initHome();
 if ($('cars-list')) initCatalog();
 if ($('car-page')) initCarPage();

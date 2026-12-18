@@ -314,6 +314,37 @@ body { padding-left: var(--side-open); }
 .bar-it[aria-current="page"] .nm { width: auto; opacity: 1; padding-left: 8px; }
 .bar-hl { position: absolute; left: 0; top: 8px; height: 44px; border-radius: 999px; background: var(--nav-accent); opacity: 0; will-change: transform, width; }
 .nav-js .bar-hl { opacity: 1; }
+/* "More": the three pages that do not fit in the bar open in a small sheet above it */
+.bar-more { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: none; color: #b8b8b8; cursor: pointer; }
+.bar-more svg { width: 22px; height: 22px; stroke-width: 2.6; }
+.bar-more:hover, .bar-more[aria-expanded="true"] { color: #fff; background: #222; }
+.bar-more:active { opacity: 0.8; }
+/* on FAQ, Add a car and Dashboard no tab is current, so "More" carries the marker */
+.bar-more.here { color: #161616; background: var(--nav-accent); }
+.more-sheet {
+  position: fixed;
+  z-index: 21;
+  right: max(12px, calc(50% - 170px));
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  display: grid;
+  min-width: 210px;
+  padding: 8px;
+  border-radius: 18px;
+  background: var(--nav-bg);
+  border: 1px solid #1a1a1a;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+  transform-origin: bottom right;
+  animation: sheet-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.more-sheet[hidden] { display: none; }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(8px) scale(0.96); } }
+.more-it { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 12px; color: #e6e6e6; text-decoration: none; font-weight: 600; }
+.more-it svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.more-it:hover { background: #222; }
+.more-it[aria-current="page"] { background: var(--nav-accent); color: #161616; }
+.more-it:focus-visible { outline: 3px solid var(--nav-accent); outline-offset: 0; }
+@media (min-width: 1001px) { .more-sheet { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .more-sheet { animation: none; } }
 
 /* Buttons */
 .btn {
