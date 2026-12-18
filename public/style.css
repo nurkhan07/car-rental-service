@@ -59,7 +59,12 @@ body {
   background: var(--page);
   color: var(--text);
   line-height: 1.6;
+  /* The page is a column: main grows, so the footer always reaches the bottom of the screen */
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
+body > main { flex: 1 0 auto; }
 
 a { color: var(--link); }
 h1, h2, h3 {
@@ -551,7 +556,9 @@ dialog::backdrop { background: rgba(10, 10, 10, 0.65); }
 
 /* Phone and tablet: the sidebar gives way to the top bar and the bottom tab bar */
 @media (max-width: 1000px) {
-  body, [data-side="collapsed"] body { padding-left: 0; padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+  body, [data-side="collapsed"] body { padding-left: 0; }
+  /* room for the floating bar inside the footer, so the dark footer runs to the screen edge */
+  .site-footer { padding-bottom: calc(36px + 92px + env(safe-area-inset-bottom)); }
   .side { display: none; }
   .topbar { display: flex; }
   .bar { display: flex; }
