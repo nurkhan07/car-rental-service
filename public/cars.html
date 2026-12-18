@@ -101,20 +101,31 @@
   </footer>
 
   <dialog id="rent-dialog" aria-labelledby="rent-title">
-    <form method="dialog" id="rent-form">
+    <form method="dialog" id="rent-form" novalidate>
       <button class="dialog-close" value="cancel" aria-label="Close">×</button>
       <h2 id="rent-title">Rent a car</h2>
       <p id="rent-car" class="rent-car"></p>
-      <div class="form-grid">
-        <label>Pick-up date <input type="date" id="rent-from" required></label>
-        <label>Return date <input type="date" id="rent-to" required></label>
+      <div id="rent-fields" class="rent-fields">
+        <div class="form-grid">
+          <label>Pick-up date <input type="date" id="rent-from" required></label>
+          <label>Return date <input type="date" id="rent-to" required></label>
+          <label>Your name <input type="text" id="rent-name" autocomplete="name" maxlength="60" placeholder="Your name"></label>
+          <label>Phone <input type="tel" id="rent-phone" autocomplete="tel" maxlength="20" placeholder="+7 700 000 00 00"></label>
+        </div>
+        <label class="checkbox"><input type="checkbox" id="rent-delivery"> Delivery to my address (+5 000 ₸)</label>
+        <div class="rent-summary" id="rent-summary" aria-live="polite"></div>
+        <p id="rent-message" class="message" role="status"></p>
+        <div class="dialog-actions">
+          <button type="submit" class="btn btn-primary" id="rent-submit" value="rent">Rent this car</button>
+          <button class="btn btn-secondary" value="cancel">Close</button>
+        </div>
+        <p class="rent-note">Prefer to talk? Call <a href="tel:+77172000000">+7 (7172) 00-00-00</a>.</p>
       </div>
-      <label class="checkbox"><input type="checkbox" id="rent-delivery"> Delivery to my address (+5 000 ₸)</label>
-      <div class="rent-summary" id="rent-summary" aria-live="polite"></div>
-      <p class="rent-note">Booking is done by phone: call with the car name and dates.</p>
-      <div class="dialog-actions">
-        <a class="btn btn-primary" href="tel:+77172000000">Call +7 (7172) 00-00-00</a>
-        <button class="btn btn-secondary" value="cancel">Close</button>
+      <div id="rent-done" class="rent-done" hidden>
+        <p class="rent-done-title">The car is yours</p>
+        <dl id="rent-receipt"></dl>
+        <p class="rent-note">The booking is saved. The office will call you to confirm pick-up.</p>
+        <div class="dialog-actions"><button class="btn btn-primary" value="cancel">Done</button></div>
       </div>
     </form>
   </dialog>

@@ -8,6 +8,10 @@ const CATEGORY_LABELS = { economy: 'Economy', sedan: 'Sedan', suv: 'SUV', miniva
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 let cars = []; // cars shown on the current page
+let redraw = () => {}; // the current page sets this: it draws the cars again after a rent or a return
+
+// "2026-12-22" -> "22.12.2026"
+const formatDate = (iso) => String(iso).split('-').reverse().join('.');
 
 function showMessage(element, text, type = '') {
   element.textContent = text;
@@ -80,6 +84,11 @@ function renderCar(car, { allowPhotoUpload = false } = {}) {
             ${car.available ? 'Rent' : 'Not available'}
           </button>
         </div>
+        ${car.available ? '' : `
+        <div class="rented-row">
+          <span>${car.rentedUntil ? `Rented until ${escapeHtml(formatDate(car.rentedUntil))}` : 'Rented'}</span>
+          <button type="button" class="link-button" data-return="${escapeHtml(car.id)}" aria-label="Mark ${name} as returned">Mark as returned (staff)</button>
+        </div>`}
       </div>
     </article>`;
 }
@@ -97,6 +106,7 @@ async function initHome() {
     $('stat-min').textContent = prices.length ? money.format(Math.min(...prices)) : '–';
 
     renderCategories(all);
+    redraw = initHome; // after a rent the numbers above change too, so the whole block reloads
 
     cars = [...all].sort((a, b) => String(b.addedAt).localeCompare(String(a.addedAt))).slice(0, 3);
     if (cars.length === 0) {
@@ -154,6 +164,8 @@ function initCatalog() {
   const sortSelect = $('sort');
   const onlyAvailable = $('only-available');
   const photoInput = $('photo-input');
+
+  redraw = () => renderList();
 
   // Search, "only available" and sorting work on the list already received from the server.
   function renderList() {
@@ -249,7 +261,17 @@ function initRentDialog(listElement) {
   const summary = $('rent-summary');
   let selected = null;
 
-  const isoDate = (date) => date.toISOString().slice(0, 10);
+  // Local calendar date (toISOString would give the UTC date, a day off late in the evening)
+  const isoDate = (date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const form = $('rent-form');
+  const fields = $('rent-fields');
+  const done = $('rent-done');
+  const receipt = $('rent-receipt');
+  const nameInput = $('rent-name');
+  const phoneInput = $('rent-phone');
+  const message = $('rent-message');
+  const submit = $('rent-submit');
   const addDays = (date, days) => {
     const copy = new Date(date);
     copy.setDate(copy.getDate() + days);
@@ -285,7 +307,26 @@ function initRentDialog(listElement) {
       </dl>`;
   }
 
-  listElement.addEventListener('click', (event) => {
+  // A car changed on the server (rented or returned): keep the page's copy in step and draw again.
+  function replaceCar(car) {
+    cars = cars.map((c) => (c.id === car.id ? car : c));
+    redraw();
+  }
+
+  listElement.addEventListener('click', async (event) => {
+    const returnButton = event.target.closest('[data-return]');
+    if (returnButton) {
+      returnButton.disabled = true;
+      try {
+        const result = await requestJson(`/api/cars/${encodeURIComponent(returnButton.dataset.return)}/return`, { method: 'POST' });
+        replaceCar(result.car);
+      } catch (err) {
+        returnButton.disabled = false;
+        returnButton.textContent = err.message;
+      }
+      return;
+    }
+
     const button = event.target.closest('[data-rent]');
     if (!button) return;
     selected = cars.find((c) => c.id === button.dataset.rent);
@@ -296,11 +337,65 @@ function initRentDialog(listElement) {
     rentFrom.value = isoDate(addDays(today, 1));
     rentTo.value = isoDate(addDays(today, 4));
     rentDelivery.checked = false;
+    fields.hidden = false;
+    done.hidden = true;
+    showMessage(message, '');
+    [nameInput, phoneInput].forEach((i) => i.removeAttribute('aria-invalid'));
     updateSummary();
     dialog.showModal();
   });
 
   [rentFrom, rentTo, rentDelivery].forEach((el) => el.addEventListener('input', updateSummary));
+  [nameInput, phoneInput].forEach((el) => el.addEventListener('input', () => el.removeAttribute('aria-invalid')));
+
+  // "Rent this car": the server checks everything, saves the booking and marks the car as rented.
+  form.addEventListener('submit', async (event) => {
+    if (event.submitter?.value !== 'rent') return; // Close / Done buttons just close the dialog
+    event.preventDefault();
+    if (!selected) return;
+    submit.disabled = true;
+    showMessage(message, 'Saving your booking…');
+    try {
+      const response = await fetch(`/api/cars/${encodeURIComponent(selected.id)}/rent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from: rentFrom.value,
+          to: rentTo.value,
+          delivery: rentDelivery.checked,
+          customerName: nameInput.value,
+          phone: phoneInput.value,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        // 400: wrong data, 409: somebody rented this car a moment ago
+        const mark = (input, bad) => (bad ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid'));
+        mark(nameInput, /customerName/.test(data.error ?? ''));
+        mark(phoneInput, /phone/.test(data.error ?? ''));
+        showMessage(message, data.error ?? 'Something went wrong', 'error');
+        if (response.status === 409) {
+          const fresh = await requestJson(`/api/cars/${encodeURIComponent(selected.id)}`);
+          replaceCar(fresh);
+        }
+        return;
+      }
+      const { rental, car } = data;
+      receipt.innerHTML = `
+        <dt>Car</dt><dd>${escapeHtml(rental.car)}</dd>
+        <dt>Dates</dt><dd>${escapeHtml(formatDate(rental.from))} – ${escapeHtml(formatDate(rental.to))} (${rental.days} day(s))</dd>
+        <dt>Name</dt><dd>${escapeHtml(rental.customerName)}</dd>
+        <dt>Total</dt><dd><b>${money.format(rental.total)} ₸</b></dd>
+        <dt>Booking no.</dt><dd>${escapeHtml(rental.id.slice(0, 8).toUpperCase())}</dd>`;
+      fields.hidden = true;
+      done.hidden = false;
+      replaceCar(car);
+    } catch {
+      showMessage(message, 'Could not reach the server.', 'error');
+    } finally {
+      submit.disabled = false;
+    }
+  });
   // Close the dialog when clicking on the dark backdrop
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) dialog.close();

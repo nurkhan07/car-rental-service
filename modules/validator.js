@@ -1,6 +1,41 @@
 // Validates the body of POST /api/cars. Returns { errors, car, photo }.
 import { parsePhoto } from './photos.js';
 
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const isRealDate = (s) => DATE.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
+
+// Validates the body of POST /api/cars/:id/rent. Returns { errors, rental }.
+export function validateRental(body, today = new Date().toISOString().slice(0, 10)) {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    return { errors: ['Request body must be a JSON object'], rental: null };
+  }
+  const errors = [];
+  const { from, to, delivery, customerName, phone } = body;
+
+  if (!isRealDate(from)) errors.push('from must be a date like 2026-12-20');
+  else if (from < today) errors.push('from cannot be in the past');
+  if (!isRealDate(to)) errors.push('to must be a date like 2026-12-23');
+  if (isRealDate(from) && isRealDate(to)) {
+    const days = Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+    if (days < 1) errors.push('to must be at least one day after from');
+    else if (days > 90) errors.push('a rental can last at most 90 days');
+  }
+  if (delivery !== undefined && typeof delivery !== 'boolean') errors.push('delivery must be true or false');
+  if (typeof customerName !== 'string' || customerName.trim().length < 2 || customerName.trim().length > 60) {
+    errors.push('customerName is required (2 to 60 characters)');
+  }
+  const digits = typeof phone === 'string' ? phone.replace(/\D/g, '') : '';
+  if (typeof phone !== 'string' || !/^[+\d\s()-]+$/.test(phone) || digits.length < 10 || digits.length > 15) {
+    errors.push('phone must be a phone number with 10 to 15 digits');
+  }
+
+  if (errors.length > 0) return { errors, rental: null };
+  return {
+    errors: [],
+    rental: { from, to, delivery: delivery ?? false, customerName: customerName.trim(), phone: phone.trim() },
+  };
+}
+
 export const CATEGORIES = ['economy', 'sedan', 'suv', 'minivan', 'luxury'];
 export const TRANSMISSIONS = ['automatic', 'manual'];
 

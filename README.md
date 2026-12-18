@@ -25,6 +25,7 @@ modules/router.js      matches method + path, calls handlers, catches errors (50
 modules/storage.js     getAll / getById / create / update on data/cars.json (async fs)
 modules/validator.js   checks the POST body
 modules/photos.js      checks uploaded photos and saves them to data/photos
+modules/rentals.js     bookings in data/rentals.json and the price rules
 modules/http-utils.js  sendJson, sendError, sendFile, readJsonBody
 modules/logger.js      logs every request to terminal and logs/requests.log
 data/cars.json         10 cars
@@ -65,10 +66,13 @@ logs/requests.log      created on first request
 | GET | `/api/cars/:id` | one car, or 404 |
 | POST | `/api/cars` | creates a car: 201, or 400 |
 | POST | `/api/cars/:id/photo` | adds or replaces the photo: 200, 400 or 404 |
+| POST | `/api/cars/:id/rent` | books the car: 201, 400 (bad data), 404, or 409 (already rented) |
+| POST | `/api/cars/:id/return` | the car is back: 200, 404, or 409 (not rented) |
+| GET | `/api/rentals` | every booking from `data/rentals.json` |
 | GET | `/photos/:name` | an uploaded photo, or the HTML 404 page |
 | other method on `/api/cars` | | 405 + `Allow: GET, POST` |
 | other method on `/api/cars/:id` | | 405 + `Allow: GET` |
-| other method on `/api/cars/:id/photo` | | 405 + `Allow: POST` |
+| other method on `/api/cars/:id/photo`, `/rent`, `/return` | | 405 + `Allow: POST` |
 | unknown `/api/...` | | 404 JSON |
 | unknown other path | | 404 HTML |
 
@@ -107,3 +111,14 @@ and the site shows the credit on every photo, as the licences require.
   file, so a text file renamed to `.png` is rejected with 400.
 - Files get a random name (`crypto.randomUUID()`) and are served from `/photos/`.
   Only names in that format are served, so `/photos/../server.js` cannot leak files.
+
+### Renting a car
+
+`POST /api/cars/:id/rent` with
+`{ "from": "2026-12-20", "to": "2026-12-23", "delivery": true, "customerName": "Your Name", "phone": "+7 700 000 00 00" }`.
+
+- The server checks the dates (not in the past, 1 to 90 days), the name and the phone,
+  and works out the price itself: days × price, −10% from 7 days, −20% from 30 days, +5 000 ₸ delivery.
+- The booking is saved to `data/rentals.json`, and the car gets `available: false` and
+  `rentedUntil` in `data/cars.json`.
+- `POST /api/cars/:id/return` puts the car back (`available: true`) and marks the booking `returned`.

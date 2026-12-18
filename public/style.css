@@ -689,6 +689,59 @@ dialog::backdrop { background: rgba(10, 10, 10, 0.65); }
 .rent-summary .error { color: var(--bad); margin: 0; }
 .rent-note { margin: 0; font-size: 0.9rem; color: var(--muted); }
 .dialog-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.rent-fields { display: grid; gap: 16px; }
+.rent-fields[hidden], .rent-done[hidden] { display: none; }
+.rent-fields .message { margin: 0; min-height: 0; }
+.rent-fields .message:empty { display: none; }
+
+/* Booking confirmation inside the dialog */
+.rent-done { display: grid; gap: 16px; }
+.rent-done-title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-stretch: condensed;
+  font-weight: 700;
+  font-size: 1.6rem;
+  color: var(--ok);
+}
+.rent-done-title::before { content: "✓ "; }
+#rent-receipt {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 20px;
+  margin: 0;
+  padding: 16px;
+  background: var(--band);
+  border-radius: var(--radius);
+}
+#rent-receipt dt { color: var(--muted); }
+#rent-receipt dd { margin: 0; text-align: right; font-weight: 600; }
+
+/* Under a rented car: until when, and a small staff link to put it back */
+.rented-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.link-button {
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--link);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+}
+.link-button:hover { text-decoration-thickness: 2px; }
+.link-button:disabled { color: var(--muted); }
 
 /* Responsive */
 @media (max-width: 860px) {

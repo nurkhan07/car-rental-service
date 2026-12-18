@@ -1,7 +1,8 @@
 // Router: decides which handler runs for a request (method + path).
 import path from 'node:path';
 import * as storage from './storage.js';
-import { validateCar } from './validator.js';
+import { validateCar, validateRental } from './validator.js';
+import * as rentals from './rentals.js';
 import { parsePhoto, savePhoto, deletePhoto, photoFilePath } from './photos.js';
 import {
   sendJson, sendError, sendFile, sendNotFoundPage, readJsonBody, BadRequestError,
@@ -69,6 +70,39 @@ async function uploadPhoto(req, res, id) {
   sendJson(res, 200, updated);
 }
 
+// POST /api/cars/:id/rent with { from, to, delivery, customerName, phone }
+async function rentCar(req, res, id) {
+  const car = await storage.getById(id);
+  if (!car) return sendError(res, 404, `Car with id ${id} not found`);
+
+  const body = await readJsonBody(req);
+  const { errors, rental } = validateRental(body);
+  if (errors.length > 0) return sendError(res, 400, errors.join('; '));
+  // 409 Conflict: the request is fine, but the car is already taken.
+  if (!car.available) return sendError(res, 409, `${car.brand} ${car.model} is already rented`);
+
+  const price = rentals.priceFor(car.pricePerDay, rental.from, rental.to, rental.delivery);
+  const saved = await rentals.create({
+    carId: car.id,
+    car: `${car.brand} ${car.model}`,
+    pricePerDay: car.pricePerDay,
+    ...rental,
+    ...price,
+  });
+  const updated = await storage.update(id, { available: false, rentedUntil: rental.to });
+  sendJson(res, 201, { rental: saved, car: updated });
+}
+
+// POST /api/cars/:id/return: the car is back and can be rented again.
+async function returnCar(res, id) {
+  const car = await storage.getById(id);
+  if (!car) return sendError(res, 404, `Car with id ${id} not found`);
+  if (car.available) return sendError(res, 409, `${car.brand} ${car.model} is not rented`);
+  const closed = await rentals.closeForCar(id);
+  const updated = await storage.update(id, { available: true, rentedUntil: undefined });
+  sendJson(res, 200, { rental: closed, car: updated });
+}
+
 async function servePhoto(res, name) {
   const file = photoFilePath(name);
   if (!file) return sendNotFoundPage(res);
@@ -89,6 +123,20 @@ async function route(req, res) {
     if (method === 'GET') return listCars(res, searchParams);
     if (method === 'POST') return createCar(req, res);
     return notAllowed(res, method, pathname, 'GET, POST');
+  }
+
+  // API: /api/rentals (every booking saved in data/rentals.json)
+  if (pathname === '/api/rentals') {
+    if (method === 'GET') return sendJson(res, 200, await rentals.getAll());
+    return notAllowed(res, method, pathname, 'GET');
+  }
+
+  // API: /api/cars/:id/rent and /api/cars/:id/return
+  const actionMatch = pathname.match(/^\/api\/cars\/([^/]+)\/(rent|return)$/);
+  if (actionMatch) {
+    const id = decodeURIComponent(actionMatch[1]);
+    if (method !== 'POST') return notAllowed(res, method, pathname, 'POST');
+    return actionMatch[2] === 'rent' ? rentCar(req, res, id) : returnCar(res, id);
   }
 
   // API: /api/cars/:id/photo
