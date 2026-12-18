@@ -96,6 +96,8 @@ async function initHome() {
     const prices = all.map((c) => c.pricePerDay);
     $('stat-min').textContent = prices.length ? money.format(Math.min(...prices)) : '–';
 
+    renderCategories(all);
+
     cars = [...all].sort((a, b) => String(b.addedAt).localeCompare(String(a.addedAt))).slice(0, 3);
     if (cars.length === 0) {
       list.innerHTML = '<p class="empty">No cars yet. Staff can add the first one on the <a href="/add-car">Add a car</a> page.</p>';
@@ -105,6 +107,41 @@ async function initHome() {
   } catch (err) {
     showMessage(message, err.message || 'Could not reach the server.', 'error');
   }
+}
+
+// One card per category, with the lowest real price and a photo of a car from that category.
+const CATEGORY_TEXT = {
+  economy: 'Small and cheap to run, easy to park in the city.',
+  sedan: 'Comfortable for daily trips and business meetings.',
+  suv: 'High clearance and all-wheel drive for winter roads.',
+  minivan: 'Room for up to nine people and their luggage.',
+  luxury: 'Premium cars for special occasions and guests.',
+};
+
+function renderCategories(all) {
+  const box = $('category-list');
+  if (!box) return;
+  box.innerHTML = Object.keys(CATEGORY_LABELS).map((key) => {
+    const inCat = all.filter((c) => c.category === key);
+    if (inCat.length === 0) return '';
+    const label = CATEGORY_LABELS[key];
+    const minPrice = Math.min(...inCat.map((c) => c.pricePerDay));
+    const withPhoto = inCat.find((c) => c.photo);
+    const credit = withPhoto?.photoCredit
+      ? `<figcaption class="photo-credit">Photo: <a href="${escapeHtml(withPhoto.photoCredit.source)}" target="_blank" rel="noopener">${escapeHtml(withPhoto.photoCredit.author)}</a>, ${escapeHtml(withPhoto.photoCredit.license)}</figcaption>`
+      : '';
+    const image = withPhoto
+      ? `<figure class="car-figure"><img class="category-photo" src="${escapeHtml(withPhoto.photo)}" alt="${escapeHtml(withPhoto.brand)} ${escapeHtml(withPhoto.model)}" width="640" height="400" loading="lazy">${credit}</figure>`
+      : '<div class="category-photo photo-missing"><span>No photo yet</span></div>';
+    return `
+      <article class="category-card">
+        ${image}
+        <h3>${label}</h3>
+        <p class="muted">${CATEGORY_TEXT[key]}</p>
+        <p class="cat-price">from <b>${money.format(minPrice)} ₸</b> a day · ${inCat.length} car(s)</p>
+        <a class="btn btn-yellow" href="/cars?category=${key}" aria-label="See ${label} cars">See cars</a>
+      </article>`;
+  }).join('');
 }
 
 /* ---------- Cars page: filter, search, sort, photo upload ---------- */
@@ -155,7 +192,16 @@ function initCatalog() {
     }
   }
 
-  categoryFilter.addEventListener('change', loadCars);
+  // Links like /cars?category=suv (from the home page) open the page already filtered.
+  const fromUrl = new URLSearchParams(location.search).get('category');
+  if (fromUrl && CATEGORY_LABELS[fromUrl]) categoryFilter.value = fromUrl;
+  categoryFilter.addEventListener('change', () => {
+    const url = new URL(location.href);
+    if (categoryFilter.value) url.searchParams.set('category', categoryFilter.value);
+    else url.searchParams.delete('category');
+    history.replaceState(null, '', url);
+    loadCars();
+  });
   searchInput.addEventListener('input', renderList);
   sortSelect.addEventListener('change', renderList);
   onlyAvailable.addEventListener('change', renderList);

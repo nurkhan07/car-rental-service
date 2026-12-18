@@ -1,20 +1,22 @@
 /*
-  Design decisions (one line each). Direction: the Weblium "car rental" template the owner chose, adapted.
-  - Headings: a heavy condensed face (Bahnschrift, built into Windows; Arial Narrow as fallback) like the reference, with no download.
-  - Palette: near-black and light grey as the base, yellow for big headings and the lane motif, blue for actions (both from the reference).
-  - Difference from the reference: the yellow headline sits on a dark band, because yellow on white is unreadable (about 1.6:1).
-  - Difference from the reference: a dashed road-marking line under headings instead of a plain dash.
-  - Eyebrow lines above headings carry real information (city, what the page is for), never a repeat of the heading.
-  - Buttons are pills (as in the reference); cards and inputs keep a small 4px radius so controls stand out from containers.
-  - Shadow only on the rent dialog, the one layer above the page.
-  - Themes: light and dark, chosen with the header button or by the system setting.
+  Design decisions (one line each). Direction: the Weblium "car rental" template, rebuilt as closely
+  as the owner asked, with our own navigation (sidebar on computers, bottom bar on phones).
+  - Headings: a heavy condensed face (Bahnschrift, built into Windows; Arial Narrow as fallback) like the template, with no download.
+  - Palette from the template: white and light grey bands, near-black bands, yellow and blue pill buttons.
+  - One change the owner chose: the big hero title is dark with a yellow marker behind it, because yellow text on white
+    is unreadable (about 1.6:1). Small yellow labels from the template are dark text with a yellow dash for the same reason.
+  - Sections without real data in the template (history, client numbers, reviews) are left out on purpose.
+  - Buttons are pills (as in the template); cards and inputs keep a small 4px radius.
+  - Shadow only on the rent dialog and the floating phone bar, the layers above the page.
+  - Themes: light and dark, chosen with the theme button or by the system setting.
 */
 :root {
   color-scheme: light;
   --font-head: "Bahnschrift", "Arial Narrow", "Roboto Condensed", sans-serif;
   --page: #ffffff;
-  --band: #f2f2f2;
-  --dark: #1c1c1c;
+  --band: #f5f5f5;
+  --band-2: #ececec;
+  --dark: #222222;
   --surface: #ffffff;
   --text: #1f1f1f;
   --muted: #5c5f63;
@@ -36,6 +38,7 @@
   color-scheme: dark;
   --page: #141414;
   --band: #1b1b1b;
+  --band-2: #222222;
   --dark: #0c0c0c;
   --surface: #242424;
   --text: #ececec;
@@ -74,32 +77,32 @@ h1, h2, h3 {
   line-height: 1.05;
   margin: 0;
 }
-h2 { font-size: clamp(2rem, 4vw, 2.8rem); margin-bottom: 20px; }
+h2 { font-size: clamp(2.2rem, 4.5vw, 3.2rem); margin-bottom: 18px; }
 h3 { font-size: 1.35rem; }
 
 .container { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 .narrow { max-width: 780px; }
+.center { text-align: center; }
+.muted { color: var(--muted); }
+.strong-lead { font-weight: 700; font-size: 1.08rem; margin: 0 0 10px; }
 
-/* Lane marking: the one repeated motif of the site */
-.lane::after {
-  content: "";
-  display: block;
-  width: 96px;
-  height: 5px;
-  margin-top: 14px;
-  background: repeating-linear-gradient(90deg, var(--yellow) 0 18px, transparent 18px 30px);
-}
-
-/* Short line above a heading that says where you are or what the page holds */
+/* Small label above a heading, like the template's "— MEET FASTCAR" */
 .eyebrow {
   display: flex;
   align-items: center;
   gap: 10px;
   margin: 0 0 14px;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
 }
-.eyebrow::before { content: ""; width: 24px; height: 3px; background: var(--yellow); flex: none; }
+.eyebrow::before { content: ""; width: 22px; height: 3px; background: var(--yellow); flex: none; }
+.center .eyebrow, .eyebrow.center { justify-content: center; }
+/* The hero label is not uppercase in the template and uses a blue dash and a blue city name */
+.eyebrow-blue { text-transform: none; letter-spacing: 0; font-size: 1rem; }
+.eyebrow-blue::before { background: var(--blue); }
+.eyebrow-blue .city { color: var(--blue); }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
@@ -290,37 +293,109 @@ body { padding-left: var(--side-open); }
 .btn:disabled { background: var(--band); color: var(--muted); border: 2px dashed var(--border); transform: none; }
 .btn-small { min-height: 44px; padding: 0 18px; font-size: 0.8rem; }
 
-.text-link { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.92rem; text-decoration: none; }
-.text-link:hover { text-decoration: underline; }
+.btn-yellow { background: var(--yellow); color: #1f1f1f; }
+.btn-yellow:hover { background: #e3ad12; }
+.btn-yellow:active { transform: translateY(1px); }
+.btn-outline-light { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.7); }
+.btn-outline-light:hover { background: #fff; color: #1f1f1f; }
 
-/* Home hero: yellow condensed title on a dark band */
-.hero { background: var(--dark); color: #f2f2f2; padding: 72px 0 80px; }
-.hero .eyebrow { color: #f2f2f2; }
-.hero .eyebrow .city { color: var(--yellow); }
-.hero-title {
-  font-size: clamp(4.5rem, 14vw, 10rem);
-  line-height: 0.9;
-  text-transform: uppercase;
-  color: var(--yellow);
-  margin-bottom: 28px;
+/* "PRICING ▸" style link from the template; dark text, the arrow carries the yellow */
+.arrow-link { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.92rem; color: var(--text); text-decoration: none; }
+.arrow-link span { color: #d9a400; margin-left: 4px; }
+.arrow-link:hover { text-decoration: underline; }
+
+/* Home hero: white, with the template's diagonal grey sweep at the bottom */
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: 64px 0 96px;
+  background: linear-gradient(172deg, var(--page) 0 68%, var(--band-2) 68% 76%, var(--band) 76%);
 }
-.hero-title span { display: block; }
-.hero .lead { color: #c9c9c9; font-size: 1.15rem; max-width: 36em; margin: 0 0 14px; }
-.hero .fleet-line { color: #f2f2f2; margin: 0 0 32px; }
-.hero .fleet-line span { color: var(--yellow); font-weight: 700; }
-.hero-actions { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; margin: 0; }
-.hero .text-link { color: var(--yellow); }
+.hero-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 32px; align-items: center; }
+.hero-title {
+  font-size: clamp(4.5rem, 12vw, 10rem);
+  line-height: 0.92;
+  text-transform: uppercase;
+  color: var(--text);
+  margin: 8px 0 36px;
+}
+/* Dark letters with a yellow marker behind their lower half: the template's yellow, but readable */
+.hero-title span {
+  display: table;
+  padding: 0 0.06em;
+  background: linear-gradient(transparent 58%, var(--yellow) 58% 90%, transparent 90%);
+}
+.hero-actions { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; margin: 0 0 22px; }
+.fleet-line { margin: 0; color: var(--muted); }
+.fleet-line span { color: var(--text); font-weight: 700; }
+.hero-car { position: relative; margin: 0 -24px 0 0; }
+.hero-car img { display: block; width: 100%; height: auto; aspect-ratio: 960 / 478; object-fit: cover; border-radius: var(--radius); }
 
-/* Bands and page heads */
-.band { background: var(--band); padding: 64px 0 72px; }
+/* Bands */
+.band { background: var(--band); padding: 72px 0 80px; }
 .band.white { background: var(--page); }
-.section-head { margin-bottom: 28px; }
-.section-head .note { color: var(--muted); margin: 0; }
-.page-head { background: var(--band); padding: 52px 0 44px; }
-.page-head h1 { font-size: clamp(2.6rem, 6vw, 4.2rem); }
-.page-head .eyebrow { color: var(--muted); }
-.page-body { padding: 48px 0 72px; min-height: 45vh; }
-.more-link { margin: 28px 0 0; }
+/* The faint diagonal streaks behind the template's card rows */
+.sweep { background: linear-gradient(118deg, var(--band) 0 42%, var(--band-2) 42% 58%, var(--band) 58%); }
+.section-head { margin-bottom: 36px; }
+.section-head.center h2 { margin-bottom: 12px; }
+.section-lead { color: var(--muted); max-width: 40em; margin: 0 auto; font-size: 1.05rem; }
+.more-link { margin: 32px 0 0; }
+
+/* Text on one side, picture on the other (About and the call to action) */
+.split { display: grid; grid-template-columns: 1fr 1.2fr; gap: 56px; align-items: center; }
+.split-image { position: relative; margin: 0; }
+.split-image img { display: block; width: 100%; height: auto; border-radius: var(--radius); }
+.split .muted { max-width: 30em; margin: 0 0 28px; }
+
+/* Category cards, like the template's SUVs / Sports cars / Luxury */
+.category-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; }
+.category-card {
+  flex: 0 1 calc((100% - 56px) / 3);
+  min-width: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 28px 28px 32px;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+.category-card .car-figure { width: 100%; margin-bottom: 22px; }
+.category-photo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: var(--radius); }
+.category-card h3 { font-size: 2rem; margin-bottom: 10px; }
+.category-card .muted { margin: 0 0 8px; max-width: 18em; }
+.cat-price { margin: 0 0 22px; font-size: 0.95rem; }
+.category-card .btn { margin-top: auto; }
+
+/* Dark band, like the template's "Cars of the Month" and team row. Colours are scoped, so cards inside turn dark too */
+.dark-band {
+  --surface: #2b2b2b;
+  --text: #f2f2f2;
+  --muted: #bdbdbd;
+  --border: #3a3a3a;
+  --band: #333333;
+  --link: #8ab4ff;
+  background: var(--dark);
+  color: var(--text);
+}
+.dark-band .eyebrow { color: var(--yellow); }
+
+/* Call to action, like "Executive Cars at Favorable Rates" */
+.cta { padding: 80px 0; background: linear-gradient(100deg, var(--page) 0 50%, var(--band) 50%); }
+.center-text { text-align: center; }
+.center-text .eyebrow { justify-content: center; }
+.center-text .muted { margin-left: auto; margin-right: auto; }
+.cta-actions { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; margin: 0; }
+
+/* Page heads on the inner pages: centred, like the template's section heads */
+.page-head {
+  text-align: center;
+  padding: 64px 0 52px;
+  background: linear-gradient(172deg, var(--page) 0 62%, var(--band-2) 62% 72%, var(--band) 72%);
+}
+.page-head .eyebrow { justify-content: center; }
+.page-head h1 { font-size: clamp(2.8rem, 6vw, 4.6rem); }
+.page-body { padding: 56px 0 80px; min-height: 45vh; }
 
 /* Cars toolbar */
 .toolbar { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin-bottom: 14px; }
@@ -441,28 +516,30 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border: 2px solid var(
 .terms th, .terms td { text-align: left; padding: 14px 18px; border-top: 1px solid var(--border); vertical-align: top; }
 .terms th { width: 32%; font-weight: 600; }
 
-/* Team on the About page */
+/* Team on the About page, like the template's team row: tall photo, name, short yellow line */
 .team-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 24px; }
-.member { background: var(--surface); border-radius: var(--radius); padding: 28px 20px 24px; text-align: center; }
+.member { text-align: center; }
 .avatar, .member img {
   display: grid;
   place-items: center;
-  width: 128px;
-  height: 128px;
-  margin: 0 auto 16px;
-  border-radius: 50%;
-  border: 4px solid var(--yellow);
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  margin: 0 0 18px;
+  border-radius: var(--radius);
   object-fit: cover;
 }
+/* Initials stand in until the team sends photos */
 .avatar {
-  background: var(--dark);
+  background: linear-gradient(160deg, #333 0%, #1b1b1b 100%);
   color: var(--yellow);
   font-family: var(--font-head);
   font-stretch: condensed;
   font-weight: 700;
-  font-size: 2.6rem;
+  font-size: 4.5rem;
 }
-.member-name { margin: 0; font-family: var(--font-head); font-stretch: condensed; font-weight: 700; font-size: 1.45rem; line-height: 1.15; }
+.member-name { margin: 0; font-family: var(--font-head); font-stretch: condensed; font-weight: 700; font-size: 1.6rem; line-height: 1.15; }
+.member-name::after { content: ""; display: block; width: 40px; height: 3px; margin: 12px auto 10px; background: var(--yellow); }
+.member-role { margin: 0; color: var(--muted); font-size: 0.95rem; }
 
 /* FAQ */
 details { border-bottom: 1px solid var(--border); }
@@ -544,6 +621,11 @@ dialog::backdrop { background: rgba(10, 10, 10, 0.65); }
 /* Responsive */
 @media (max-width: 860px) {
   .how-grid { grid-template-columns: 1fr; gap: 32px; }
+  .hero-grid, .split { grid-template-columns: 1fr; gap: 32px; }
+  .hero-car { margin: 0; }
+  .hero { padding: 40px 0 64px; }
+  .cta { background: var(--band); }
+  .category-card { flex-basis: 100%; }
 }
 
 @media (max-width: 600px) {
