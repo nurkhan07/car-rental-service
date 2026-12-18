@@ -362,6 +362,74 @@ function initRentDialog(listElement) {
       </dl>`;
   }
 
+  // "Rent this car" morphs: pill -> round spinner while saving -> green "Booked" pill with a check.
+  // Same springs as the "Loading to success" study: width 300/22, label 400/30, spinner 300/28,
+  // done label 220/20, green fill 200/30, check 120/20.
+  const morph = (() => {
+    const { S, step, clamp, after } = Motion;
+    const txt = submit.querySelector('.morph-txt');
+    const spin = submit.querySelector('.morph-spin');
+    const doneLabel = submit.querySelector('.morph-done');
+    const tick = doneLabel.querySelector('path');
+    const LEN = 22;
+    tick.style.strokeDasharray = LEN;
+    const W = S(0, 300, 22), T = S(1, 400, 30), P = S(0, 300, 28), D = S(0, 220, 20), G = S(0, 200, 30), K = S(0, 120, 20);
+    let idleW = 0, doneW = 0, rot = 0, busy = false;
+
+    function reset() {
+      submit.style.width = '';
+      submit.style.marginRight = '';
+      idleW = submit.offsetWidth;
+      // check (22) + gap (8) + label + 28px padding each side + the 2px border
+      doneW = Math.ceil(22 + 8 + doneLabel.querySelector('b').offsetWidth + 56 + 4);
+      for (const [s, v] of [[W, idleW], [T, 1], [P, 0], [D, 0], [G, 0], [K, 0]]) { s.x = s.t = v; s.v = 0; }
+      busy = false;
+      submit.removeAttribute('aria-busy');
+    }
+    Motion.register({
+      frame(dt) {
+        if (!dialog.open) return;
+        rot += dt * 360 * 1.4;
+        [W, T, P, D, G, K].forEach((s) => step(s, dt));
+      },
+      render() {
+        if (!dialog.open || !idleW) return;
+        submit.style.width = W.x.toFixed(2) + 'px';
+        // the space the pill gives up stays empty, so Close next to it does not jump around
+        submit.style.marginRight = Math.max(0, idleW - W.x).toFixed(2) + 'px';
+        const g = clamp(G.x, 0, 1);
+        submit.style.background = g > 0.01 ? `color-mix(in srgb, var(--ok-fill) ${(g * 100).toFixed(1)}%, var(--blue))` : '';
+        txt.style.opacity = clamp(T.x, 0, 1).toFixed(3);
+        txt.style.transform = `translateY(${((1 - T.x) * 14).toFixed(2)}px)`;
+        spin.style.opacity = clamp(P.x, 0, 1).toFixed(3);
+        spin.style.transform = `rotate(${rot % 360}deg) scale(${(0.6 + 0.4 * clamp(P.x, 0, 1.2)).toFixed(3)})`;
+        doneLabel.style.opacity = clamp(D.x, 0, 1).toFixed(3);
+        doneLabel.style.transform = `translateY(${((1 - D.x) * 12).toFixed(2)}px)`;
+        tick.style.strokeDashoffset = (LEN * (1 - clamp(K.x, 0, 1))).toFixed(2);
+      },
+    });
+    return {
+      get busy() { return busy; },
+      reset,
+      load() {
+        busy = true;
+        submit.setAttribute('aria-busy', 'true');
+        T.t = 0; W.t = submit.offsetHeight; P.t = 1;
+      },
+      success() {
+        P.t = 0; W.t = doneW; G.t = 1; D.t = 1;
+        after(0.15, () => { K.t = 1; });
+      },
+      fail() {
+        P.t = 0; W.t = idleW;
+        after(0.12, () => { T.t = 1; });
+        busy = false;
+        submit.removeAttribute('aria-busy');
+      },
+    };
+  })();
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
   // A car changed on the server (rented or returned): keep the page's copy in step and draw again.
   function replaceCar(car) {
     cars = cars.map((c) => (c.id === car.id ? car : c));
@@ -398,6 +466,7 @@ function initRentDialog(listElement) {
     [nameInput, phoneInput].forEach((i) => i.removeAttribute('aria-invalid'));
     updateSummary();
     dialog.showModal();
+    morph.reset(); // measured after showModal, when the button has a size
   });
 
   [rentFrom, rentTo, rentDelivery].forEach((el) => el.addEventListener('input', updateSummary));
@@ -416,9 +485,10 @@ function initRentDialog(listElement) {
   form.addEventListener('submit', async (event) => {
     if (event.submitter?.value !== 'rent') return; // Close / Done buttons just close the dialog
     event.preventDefault();
-    if (!selected) return;
-    submit.disabled = true;
+    if (!selected || morph.busy) return;
+    morph.load();
     showMessage(message, 'Saving your booking…');
+    const minimum = wait(650); // a reply in 20 ms would make the spinner flash; let it turn once
     try {
       const response = await fetch(`/api/cars/${encodeURIComponent(selected.id)}/rent`, {
         method: 'POST',
@@ -432,7 +502,9 @@ function initRentDialog(listElement) {
         }),
       });
       const data = await response.json();
+      await minimum;
       if (!response.ok) {
+        morph.fail();
         // 400: wrong data, 409: somebody rented this car a moment ago
         const mark = (input, bad) => (bad ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid'));
         const fields = errorFields(data);
@@ -446,6 +518,10 @@ function initRentDialog(listElement) {
         return;
       }
       const { rental, car } = data;
+      morph.success();
+      showMessage(message, 'Booked. Your receipt is next.', 'success');
+      replaceCar(car);
+      await wait(1400); // let the check finish drawing before the receipt replaces the form
       receipt.innerHTML = `
         <dt>Car</dt><dd>${escapeHtml(rental.car)}</dd>
         <dt>Dates</dt><dd>${escapeHtml(formatDate(rental.from))} – ${escapeHtml(formatDate(rental.to))} (${rental.days} day(s))</dd>
@@ -454,11 +530,10 @@ function initRentDialog(listElement) {
         <dt>Booking no.</dt><dd>${escapeHtml(rental.id.slice(0, 8).toUpperCase())}</dd>`;
       fields.hidden = true;
       done.hidden = false;
-      replaceCar(car);
     } catch {
+      await minimum;
+      morph.fail();
       showMessage(message, 'Could not reach the server.', 'error');
-    } finally {
-      submit.disabled = false;
     }
   });
   // Close the dialog when clicking on the dark backdrop

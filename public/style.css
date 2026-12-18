@@ -765,6 +765,23 @@ span.dash-thumb { display: block; }
 .table-state { padding: 28px 14px; text-align: center; color: var(--muted); }
 .table-state.error { color: var(--bad); }
 .pager-info { align-self: center; margin-left: 10px; color: var(--muted); font-size: 0.9rem; }
+/* Rent button: loading to success. The pill closes into a round spinner while the booking is
+   saved, then opens into a green pill with a check that draws itself. Springs in app.js. */
+:root { --ok-fill: #067647; --on-ok: #ffffff; }
+[data-theme="dark"] { --ok-fill: #7ee2a4; --on-ok: #0b2615; }
+.btn-morph { position: relative; overflow: hidden; padding: 0; }
+.btn-morph .morph-txt { padding: 0 28px; white-space: nowrap; will-change: transform, opacity; }
+.morph-done { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; color: var(--on-ok); opacity: 0; will-change: transform, opacity; }
+.morph-done svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.morph-spin {
+  position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 10%, #fff 85%, transparent 85%);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 66%, #000 70%);
+  mask: radial-gradient(circle closest-side, transparent 66%, #000 70%);
+  opacity: 0; will-change: transform, opacity;
+}
+.btn-morph[aria-busy="true"] { cursor: progress; }
+.btn-morph[aria-busy="true"]:active { transform: none; }
 .btn-danger { background: var(--bad); color: #fff; }
 .btn-danger:hover { filter: brightness(0.9); }
 .dialog-form { padding: 28px; display: grid; gap: 16px; position: relative; }
