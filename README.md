@@ -29,7 +29,7 @@ modules/http-utils.js  sendJson, sendError, sendFile, readJsonBody
 modules/logger.js      logs every request to terminal and logs/requests.log
 data/cars.json         10 cars
 data/photos/           uploaded car photos
-public/                one HTML file per page, style.css, app.js
+public/                one HTML file per page, style.css, app.js, logo.png
 logs/requests.log      created on first request
 ```
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Add a car · AstanaDrive</title>
+  <title>Add a car · Astana Car Rental</title>
   <link rel="stylesheet" href="/style.css">
   <script>
     // Apply the saved theme (or the system one) before the page is drawn, so it does not flash.
@@ -17,7 +17,7 @@
 <body>
   <header class="site-header">
     <div class="container nav">
-      <a href="/" class="logo">AstanaDrive</a>
+      <a href="/" class="logo"><img src="/logo.png" alt="Astana Car Rental, home page" width="157" height="48"></a>
       <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
       <nav id="nav-links" class="nav-links" aria-label="Main">
         <a href="/cars">Cars</a>
@@ -31,10 +31,16 @@
     </div>
   </header>
 
-  <main class="page">
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <p class="eyebrow">For staff</p>
+        <h1 class="lane">Add a car</h1>
+      </div>
+    </section>
+    <section class="page-body">
     <div class="container narrow">
-      <h1 class="lane">Add a car</h1>
-      <p class="hint">For staff. The car is saved on the server and appears on the <a href="/cars">Cars</a> page.</p>
+      <p class="hint">The car is saved on the server and appears on the <a href="/cars">Cars</a> page.</p>
       <form id="car-form" class="form-grid" novalidate>
         <label>Brand <input name="brand" placeholder="e.g. Toyota" maxlength="40"></label>
         <label>Model <input name="model" placeholder="e.g. Corolla" maxlength="40"></label>
@@ -75,6 +81,7 @@
         </div>
       </form>
     </div>
+    </section>
   </main>
 
   <footer class="site-footer">

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cars · AstanaDrive</title>
+  <title>Cars · Astana Car Rental</title>
   <link rel="stylesheet" href="/style.css">
   <script>
     // Apply the saved theme (or the system one) before the page is drawn, so it does not flash.
@@ -17,7 +17,7 @@
 <body>
   <header class="site-header">
     <div class="container nav">
-      <a href="/" class="logo">AstanaDrive</a>
+      <a href="/" class="logo"><img src="/logo.png" alt="Astana Car Rental, home page" width="157" height="48"></a>
       <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
       <nav id="nav-links" class="nav-links" aria-label="Main">
         <a href="/cars" aria-current="page">Cars</a>
@@ -31,9 +31,15 @@
     </div>
   </header>
 
-  <main class="page section-cars">
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <p class="eyebrow">Prices per day, basic insurance included</p>
+        <h1 class="lane">Cars</h1>
+      </div>
+    </section>
+    <section class="page-body">
     <div class="container">
-      <h1 class="lane">Cars</h1>
 
       <div class="toolbar">
         <label>Category
@@ -66,6 +72,7 @@
       <!-- One hidden file input is shared by every "Add photo" button on the page -->
       <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp" hidden>
     </div>
+    </section>
   </main>
 
   <footer class="site-footer">

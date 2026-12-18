@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AstanaDrive · Car rental in Astana</title>
+  <title>Astana Car Rental · Car rental in Astana</title>
   <link rel="stylesheet" href="/style.css">
   <script>
     // Apply the saved theme (or the system one) before the page is drawn, so it does not flash.
@@ -17,7 +17,7 @@
 <body>
   <header class="site-header">
     <div class="container nav">
-      <a href="/" class="logo">AstanaDrive</a>
+      <a href="/" class="logo"><img src="/logo.png" alt="Astana Car Rental, home page" width="157" height="48"></a>
       <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
       <nav id="nav-links" class="nav-links" aria-label="Main">
         <a href="/cars">Cars</a>
@@ -32,25 +32,32 @@
   </header>
 
   <main>
-    <section class="intro">
+    <section class="hero">
       <div class="container">
-        <h1 class="lane">Car rental in Astana</h1>
+        <p class="eyebrow">Comfortable driving in <span class="city">Astana</span></p>
+        <h1 class="hero-title"><span>Car</span> <span>rental</span></h1>
         <p class="lead">Daily rental of economy cars, sedans, SUVs, minivans and premium cars. Pick a car, choose your dates and see the price before you call.</p>
         <p class="fleet-line" aria-live="polite">
           <span id="stat-total">–</span> cars in the fleet ·
           <span id="stat-available">–</span> available now ·
           from <span id="stat-min">–</span> ₸ a day
         </p>
-        <p class="intro-actions"><a class="btn btn-primary" href="/cars">Choose a car</a></p>
+        <p class="hero-actions">
+          <a class="btn btn-primary" href="/cars">Choose a car</a>
+          <a class="text-link" href="/how-to-rent">How renting works</a>
+        </p>
       </div>
     </section>
 
-    <section class="section-cars">
+    <section class="band">
       <div class="container">
-        <h2 class="lane">Recently added</h2>
+        <div class="section-head">
+          <p class="eyebrow">The three newest cars in the fleet</p>
+          <h2 class="lane">Recently added</h2>
+        </div>
         <p id="list-message" class="message" role="status"></p>
         <div id="recent-list" class="cards"></div>
-        <p><a href="/cars">See all cars, with filters and sorting</a></p>
+        <p class="more-link"><a class="btn btn-secondary" href="/cars">See all cars</a></p>
       </div>
     </section>
   </main>

@@ -20,6 +20,7 @@ const STATIC_FILES = {
   '/contacts': 'contacts.html',
   '/style.css': 'style.css',
   '/app.js': 'app.js',
+  '/logo.png': 'logo.png',
 };
 // Fields that can be used as ?field=value filters on GET /api/cars
 const FILTER_FIELDS = ['category', 'brand', 'transmission', 'available'];

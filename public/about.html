@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>About us · AstanaDrive</title>
+  <title>About us · Astana Car Rental</title>
   <link rel="stylesheet" href="/style.css">
   <script>
     // Apply the saved theme (or the system one) before the page is drawn, so it does not flash.
@@ -17,7 +17,7 @@
 <body>
   <header class="site-header">
     <div class="container nav">
-      <a href="/" class="logo">AstanaDrive</a>
+      <a href="/" class="logo"><img src="/logo.png" alt="Astana Car Rental, home page" width="157" height="48"></a>
       <button type="button" class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
       <nav id="nav-links" class="nav-links" aria-label="Main">
         <a href="/cars">Cars</a>
@@ -31,10 +31,16 @@
     </div>
   </header>
 
-  <main class="page">
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <p class="eyebrow">Who we are and the terms we use</p>
+        <h1 class="lane">About us</h1>
+      </div>
+    </section>
+    <section class="page-body">
     <div class="container narrow">
-      <h1 class="lane">About us</h1>
-      <p class="lead">AstanaDrive is a fictional car rental company made for a university project (WT2, Assignment 1). The list of cars on this site comes from the project's own server, so it always matches the data file and shows which cars are free.</p>
+      <p class="lead">Astana Car Rental is a fictional car rental company made for a university project (WT2, Assignment 1). The list of cars on this site comes from the project's own server, so it always matches the data file and shows which cars are free.</p>
       <table class="terms">
         <caption>Rental terms <small>(sample terms, used by the price calculator)</small></caption>
         <tbody>
@@ -45,6 +51,7 @@
         </tbody>
       </table>
     </div>
+    </section>
   </main>
 
   <footer class="site-footer">
