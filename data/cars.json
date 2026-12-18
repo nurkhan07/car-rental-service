@@ -9,8 +9,18 @@
     "seats": 5,
     "pricePerDay": 28000,
     "available": true,
-    "features": ["air conditioning", "bluetooth", "rear camera"],
-    "addedAt": "2025-03-14"
+    "features": [
+      "air conditioning",
+      "bluetooth",
+      "rear camera"
+    ],
+    "addedAt": "2025-03-14",
+    "photo": "/photos/f63f90d8-584d-4d49-a117-6e18fcb0c86e.jpg",
+    "photoCredit": {
+      "author": "Alexander-93",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Toyota_Camry_(XV70)_IMG_9081.jpg"
+    }
   },
   {
     "id": "2",
@@ -22,8 +32,17 @@
     "seats": 5,
     "pricePerDay": 15000,
     "available": true,
-    "features": ["air conditioning", "usb"],
-    "addedAt": "2025-02-02"
+    "features": [
+      "air conditioning",
+      "usb"
+    ],
+    "addedAt": "2025-02-02",
+    "photo": "/photos/8d144a79-b050-4248-a807-338082c265ed.jpg",
+    "photoCredit": {
+      "author": "Damian B Oh",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Hyundai_Accent_1.6_HC_Forge_Gray_(1).jpg"
+    }
   },
   {
     "id": "3",
@@ -35,8 +54,18 @@
     "seats": 5,
     "pricePerDay": 32000,
     "available": false,
-    "features": ["all-wheel drive", "heated seats", "apple carplay"],
-    "addedAt": "2025-05-20"
+    "features": [
+      "all-wheel drive",
+      "heated seats",
+      "apple carplay"
+    ],
+    "addedAt": "2025-05-20",
+    "photo": "/photos/8119bd40-cd8b-47dc-9ce7-a8fa31157dca.jpg",
+    "photoCredit": {
+      "author": "Alexander Migl",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Kia_Sportage_(NQ5)_1X7A0326.jpg"
+    }
   },
   {
     "id": "4",
@@ -48,8 +77,16 @@
     "seats": 5,
     "pricePerDay": 11000,
     "available": true,
-    "features": ["air conditioning"],
-    "addedAt": "2024-11-08"
+    "features": [
+      "air conditioning"
+    ],
+    "addedAt": "2024-11-08",
+    "photo": "/photos/da9f4333-78f7-46c9-ae40-3c9f13e84abe.jpg",
+    "photoCredit": {
+      "author": "Milhouse35",
+      "license": "CC BY-SA 3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Chevrolet_Cobalt_2013_in_Russia.JPG"
+    }
   },
   {
     "id": "5",
@@ -61,8 +98,19 @@
     "seats": 5,
     "pricePerDay": 75000,
     "available": true,
-    "features": ["leather seats", "navigation", "massage seats", "panoramic roof"],
-    "addedAt": "2025-06-01"
+    "features": [
+      "leather seats",
+      "navigation",
+      "massage seats",
+      "panoramic roof"
+    ],
+    "addedAt": "2025-06-01",
+    "photo": "/photos/8a0cd54d-c137-4265-b9a7-486b416daa47.jpg",
+    "photoCredit": {
+      "author": "Chanokchon",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:2021_Mercedes-Benz_E-Class_E300e_Avantgarde.jpg"
+    }
   },
   {
     "id": "6",
@@ -74,8 +122,18 @@
     "seats": 7,
     "pricePerDay": 55000,
     "available": true,
-    "features": ["4x4", "third row", "heated seats"],
-    "addedAt": "2024-12-15"
+    "features": [
+      "4x4",
+      "third row",
+      "heated seats"
+    ],
+    "addedAt": "2024-12-15",
+    "photo": "/photos/c4fb3f7c-b5d9-4432-bc53-98a4b48a4774.jpg",
+    "photoCredit": {
+      "author": "TTTNIS",
+      "license": "CC0",
+      "source": "https://commons.wikimedia.org/wiki/File:Toyota_Land_Cruiser_Prado_150.jpg"
+    }
   },
   {
     "id": "7",
@@ -87,8 +145,18 @@
     "seats": 9,
     "pricePerDay": 45000,
     "available": false,
-    "features": ["sliding doors", "air conditioning", "usb"],
-    "addedAt": "2025-01-27"
+    "features": [
+      "sliding doors",
+      "air conditioning",
+      "usb"
+    ],
+    "addedAt": "2025-01-27",
+    "photo": "/photos/3edc2dba-26e1-4ec9-a2e7-2b84622f9da5.jpg",
+    "photoCredit": {
+      "author": "Alexander-93",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Hyundai_Staria_1X7A6772.jpg"
+    }
   },
   {
     "id": "8",
@@ -100,8 +168,17 @@
     "seats": 5,
     "pricePerDay": 14000,
     "available": true,
-    "features": ["air conditioning", "bluetooth"],
-    "addedAt": "2025-04-11"
+    "features": [
+      "air conditioning",
+      "bluetooth"
+    ],
+    "addedAt": "2025-04-11",
+    "photo": "/photos/35138e3c-9f3b-487e-a815-b49cd9957d21.jpg",
+    "photoCredit": {
+      "author": "Autolife",
+      "license": "CC BY 3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Volkswagen_Polo_sedan_2020_(Russia,_front_view_1).png"
+    }
   },
   {
     "id": "9",
@@ -113,8 +190,18 @@
     "seats": 5,
     "pricePerDay": 85000,
     "available": true,
-    "features": ["all-wheel drive", "leather seats", "head-up display"],
-    "addedAt": "2025-07-03"
+    "features": [
+      "all-wheel drive",
+      "leather seats",
+      "head-up display"
+    ],
+    "addedAt": "2025-07-03",
+    "photo": "/photos/d88f2c0a-d622-4102-b161-49006335e56d.jpg",
+    "photoCredit": {
+      "author": "Dinkun Chen",
+      "license": "CC BY-SA 4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:BMW_X5_(G05)_China.jpg"
+    }
   },
   {
     "id": "10",
@@ -126,7 +213,17 @@
     "seats": 5,
     "pricePerDay": 26000,
     "available": true,
-    "features": ["bluetooth", "rear camera", "lane assist"],
-    "addedAt": "2025-08-19"
+    "features": [
+      "bluetooth",
+      "rear camera",
+      "lane assist"
+    ],
+    "addedAt": "2025-08-19",
+    "photo": "/photos/fa6806b1-22d7-4d91-889b-0934fae58e0e.jpg",
+    "photoCredit": {
+      "author": "Throwawayacc222",
+      "license": "CC0",
+      "source": "https://commons.wikimedia.org/wiki/File:2021_Kia_K5_white_front.jpg"
+    }
   }
 ]

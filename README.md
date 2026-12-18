@@ -86,6 +86,10 @@ The `id` is generated on the server with `crypto.randomUUID()`.
 
 ### Photos
 
+The ten starting cars use photos from Wikimedia Commons under free licences
+(CC BY-SA, CC BY, CC0). Each record keeps `photoCredit` (author, licence, source page),
+and the site shows the credit on every photo, as the licences require.
+
 - Sent as a data URL inside JSON, so no multipart parser is needed.
 - The browser makes the image at most 1280px wide or high before sending it.
 - The server accepts JPG, PNG and WebP up to 3 MB and checks the first bytes of the

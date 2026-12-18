@@ -50,8 +50,12 @@ async function imageToDataUrl(file) {
 function renderCar(car, { allowPhotoUpload = false } = {}) {
   const name = `${escapeHtml(car.brand)} ${escapeHtml(car.model)}`;
   const tags = (car.features ?? []).map((f) => `<li>${escapeHtml(f)}</li>`).join('');
+  // Photos taken from Wikimedia Commons carry their author and licence, which the licence requires us to show.
+  const credit = car.photoCredit
+    ? `<figcaption class="photo-credit">Photo: <a href="${escapeHtml(car.photoCredit.source)}" target="_blank" rel="noopener">${escapeHtml(car.photoCredit.author)}</a>, ${escapeHtml(car.photoCredit.license)}</figcaption>`
+    : '';
   const photo = car.photo
-    ? `<img class="car-photo" src="${escapeHtml(car.photo)}" alt="${name}" width="640" height="400" loading="lazy">`
+    ? `<figure class="car-figure"><img class="car-photo" src="${escapeHtml(car.photo)}" alt="${name}" width="640" height="400" loading="lazy">${credit}</figure>`
     : `<div class="car-photo photo-missing">
         <span>No photo yet</span>
         ${allowPhotoUpload ? `<button type="button" class="btn btn-secondary btn-small" data-photo="${escapeHtml(car.id)}" aria-label="Add photo: ${name}">Add photo</button>` : ''}

@@ -250,10 +250,27 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border: 2px solid var(
 .tags { list-style: none; margin: 0 0 18px; padding: 0; font-size: 0.85rem; color: var(--muted); }
 .tags li { display: inline; }
 .tags li:not(:last-child)::after { content: ", "; }
-.card-bottom { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.card-bottom { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.card-bottom .btn, .price { white-space: nowrap; }
 .price { font-family: var(--font-head); font-stretch: condensed; font-size: 1.7rem; font-weight: 700; }
 .price small { font-family: system-ui, sans-serif; font-size: 0.8rem; font-weight: 400; color: var(--muted); }
 
+.car-figure { position: relative; margin: 0; }
+.photo-credit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  max-width: 100%;
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  color: #f2f2f2;
+  background: rgba(0, 0, 0, 0.66);
+  border-top-left-radius: var(--radius);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.photo-credit a { color: #fff; }
 .car-photo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; background: var(--band); }
 .photo-missing {
   display: flex;
@@ -313,6 +330,29 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border: 2px solid var(
 .terms caption small { font-weight: 400; color: var(--muted); }
 .terms th, .terms td { text-align: left; padding: 14px 18px; border-top: 1px solid var(--border); vertical-align: top; }
 .terms th { width: 32%; font-weight: 600; }
+
+/* Team on the About page */
+.team-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 24px; }
+.member { background: var(--surface); border-radius: var(--radius); padding: 28px 20px 24px; text-align: center; }
+.avatar, .member img {
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  border: 4px solid var(--yellow);
+  object-fit: cover;
+}
+.avatar {
+  background: var(--dark);
+  color: var(--yellow);
+  font-family: var(--font-head);
+  font-stretch: condensed;
+  font-weight: 700;
+  font-size: 2.6rem;
+}
+.member-name { margin: 0; font-family: var(--font-head); font-stretch: condensed; font-weight: 700; font-size: 1.45rem; line-height: 1.15; }
 
 /* FAQ */
 details { border-bottom: 1px solid var(--border); }

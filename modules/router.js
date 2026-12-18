@@ -63,7 +63,8 @@ async function uploadPhoto(req, res, id) {
   if (photo.error) return sendError(res, 400, photo.error);
 
   const url = await savePhoto(photo);
-  const updated = await storage.update(id, { photo: url });
+  // A new photo is our own upload, so the credit of an older photo no longer applies.
+  const updated = await storage.update(id, { photo: url, photoCredit: undefined });
   if (car.photo) await deletePhoto(car.photo);
   sendJson(res, 200, updated);
 }
