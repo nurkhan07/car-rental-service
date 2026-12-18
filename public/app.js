@@ -74,17 +74,18 @@ function renderCar(car, { allowPhotoUpload = false } = {}) {
     ? `<figcaption class="photo-credit">Photo: <a href="${escapeHtml(car.photoCredit.source)}" target="_blank" rel="noopener">${escapeHtml(car.photoCredit.author)}</a>, ${escapeHtml(car.photoCredit.license)}</figcaption>`
     : '';
   const photo = car.photo
-    ? `<figure class="car-figure"><img class="car-photo" src="${escapeHtml(car.photo)}" alt="${name}" width="640" height="400" loading="lazy">${credit}</figure>`
+    ? `<figure class="car-figure"><a class="card-photo-link" href="/cars/${encodeURIComponent(car.id)}" tabindex="-1" aria-hidden="true"><img class="car-photo" src="${escapeHtml(car.photo)}" alt="" width="640" height="400" loading="lazy"></a>${credit}</figure>`
     : `<div class="car-photo photo-missing">
         <span>No photo yet</span>
         ${allowPhotoUpload ? `<button type="button" class="btn btn-secondary btn-small" data-photo="${escapeHtml(car.id)}" aria-label="Add photo: ${name}">Add photo</button>` : ''}
       </div>`;
+  const href = `/cars/${encodeURIComponent(car.id)}`;
   return `
     <article class="card">
       ${photo}
       <div class="card-body">
         <div class="card-top">
-          <h3>${name}</h3>
+          <h3><a href="${href}">${name}</a></h3>
           <span class="badge ${car.available ? 'yes' : 'no'}">${car.available ? 'Available' : 'Rented'}</span>
         </div>
         <p class="meta">
@@ -92,6 +93,7 @@ function renderCar(car, { allowPhotoUpload = false } = {}) {
           ${escapeHtml(car.transmission)} · ${escapeHtml(car.seats)} seats
         </p>
         ${tags ? `<ul class="tags">${tags}</ul>` : ''}
+        <p class="details-link-row"><a class="details-link" href="${href}" aria-label="All specifications of ${name}">All specifications ›</a></p>
         <div class="card-bottom">
           <span class="price">${money.format(car.pricePerDay)} ₸ <small>/ day</small></span>
           <button type="button" class="btn btn-primary btn-small" data-rent="${escapeHtml(car.id)}"
@@ -567,6 +569,99 @@ function initAddForm() {
   });
 }
 
+/* ---------- Car page: /cars/:id with every specification ---------- */
+
+const FUEL_LABELS = { petrol: 'Petrol', diesel: 'Diesel', hybrid: 'Hybrid', electric: 'Electric' };
+const DRIVE_LABELS = { fwd: 'Front-wheel drive', rwd: 'Rear-wheel drive', awd: 'All-wheel drive', '4wd': '4×4 (four-wheel drive)' };
+const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+
+// [label, value] pairs; missing values are left out instead of showing "undefined"
+function specList(car) {
+  const rows = [
+    ['Year', car.year],
+    ['Category', CATEGORY_LABELS[car.category] ?? car.category],
+    ['Transmission', car.transmission && cap(car.transmission)],
+    ['Drive', car.drive && DRIVE_LABELS[car.drive]],
+    ['Fuel', car.fuel && FUEL_LABELS[car.fuel]],
+    ['Engine', car.engine != null ? `${car.engine.toFixed(1)} L` : null],
+    ['Power', car.power != null ? `${car.power} hp` : null],
+    ['Fuel use', car.consumption != null ? `${car.consumption} L / 100 km` : null],
+    ['Seats', car.seats],
+    ['Doors', car.doors],
+    ['Boot', car.luggage != null ? `${car.luggage} L` : null],
+    ['Colour', car.color && cap(car.color)],
+  ];
+  return rows.filter(([, v]) => v != null && v !== '');
+}
+
+async function initCarPage() {
+  const id = decodeURIComponent(location.pathname.split('/').filter(Boolean)[1] ?? '');
+  const message = $('car-message');
+
+  async function load() {
+    let car;
+    try {
+      car = await requestJson(`/api/cars/${encodeURIComponent(id)}`);
+    } catch (err) {
+      $('car-title').textContent = err.status === 404 ? 'Car not found' : 'Could not load the car';
+      message.className = 'message error';
+      message.replaceChildren(err.message + ' ', el('a', { href: '/cars', textContent: 'Back to all cars' }));
+      return;
+    }
+    document.title = `${car.brand} ${car.model} · Astana Car Rental`;
+    $('car-title').textContent = `${car.brand} ${car.model}`;
+    $('car-category').textContent = CATEGORY_LABELS[car.category] ?? car.category;
+    $('car-sub').textContent = [car.year, car.fuel && FUEL_LABELS[car.fuel], car.power && `${car.power} hp`, car.transmission && cap(car.transmission)]
+      .filter(Boolean).join(' · ');
+
+    const photo = $('car-photo');
+    photo.hidden = !car.photo;
+    $('car-no-photo').hidden = !!car.photo;
+    if (car.photo) { photo.src = car.photo; photo.alt = `${car.brand} ${car.model}`; }
+    const credit = $('car-credit');
+    credit.hidden = !car.photoCredit;
+    if (car.photoCredit) {
+      credit.replaceChildren('Photo: ', el('a', { href: car.photoCredit.source, target: '_blank', rel: 'noopener', textContent: car.photoCredit.author }), `, ${car.photoCredit.license}`);
+    }
+
+    $('car-price').replaceChildren(`${money.format(car.pricePerDay)} ₸`, el('small', { textContent: ' / day' }));
+    $('car-status').replaceChildren(el('span', {
+      className: `badge ${car.available ? 'yes' : 'no'}`,
+      textContent: car.available ? 'Available now' : car.rentedUntil ? `Rented until ${formatDate(car.rentedUntil)}` : 'Not available',
+    }));
+    const rent = $('car-rent');
+    rent.dataset.rent = car.id;
+    rent.disabled = !car.available;
+    rent.textContent = car.available ? 'Rent this car' : 'Not available';
+    $('car-deposit').textContent = car.category === 'luxury' ? '100 000 ₸' : '50 000 ₸';
+
+    $('car-specs').replaceChildren(...specList(car).map(([k, v]) =>
+      el('div', { className: 'spec' }, el('dt', { textContent: k }), el('dd', { textContent: String(v) }))));
+    $('car-features').replaceChildren(...((car.features ?? []).length
+      ? car.features.map((f) => el('li', { textContent: cap(f) }))
+      : [el('li', { className: 'muted', textContent: 'No extra features listed.' })]));
+
+    // Similar cars: same category, from the API, without this one
+    let similar = [];
+    try {
+      const res = await requestJson(`/api/cars?category=${car.category}&sort=price&order=asc&limit=4`);
+      similar = res.data.filter((c) => c.id !== car.id).slice(0, 3);
+    } catch { /* the rest of the page still works */ }
+    const list = $('similar-list');
+    list.innerHTML = similar.length
+      ? similar.map((c) => renderCar(c)).join('')
+      : '<p class="empty">No other cars in this category yet.</p>';
+
+    cars = [car, ...similar]; // the rent dialog looks cars up here
+    $('car-main').hidden = false;
+    $('car-details').hidden = false;
+    showMessage(message, '');
+  }
+
+  redraw = load; // after renting, show the new status
+  await load();
+}
+
 /* ---------- Dashboard: manage cars (Assignment 2, Task 6) ---------- */
 // Everything here is built with createElement and textContent: user text never goes through innerHTML.
 
@@ -575,6 +670,172 @@ function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   for (const child of children) if (child != null) node.append(child);
   return node;
+}
+
+/* ---------- Dashboard charts: plain HTML hb-bars built from GET /api/cars/stats ---------- */
+
+const chartBody = (id) => $(id).querySelector('.chart-body');
+
+function chartState(id, text, link) {
+  chartBody(id).replaceChildren(el('p', { className: 'chart-state' }, text, link ? ' ' : null,
+    link ? el('a', { href: link.href, textContent: link.text }) : null));
+}
+
+// The same numbers as a table, for screen readers and for anyone who prefers to read them
+function chartTable(headers, rows) {
+  return el('details', { className: 'chart-table' },
+    el('summary', { textContent: 'Show as a table' }),
+    el('div', { className: 'table-wrap' }, el('table', {},
+      el('thead', {}, el('tr', {}, ...headers.map((h) => el('th', { scope: 'col', textContent: h })))),
+      el('tbody', {}, ...rows.map((r) => el('tr', {}, ...r.map((c) => el('td', { textContent: String(c) }))))))));
+}
+
+// One focusable mark; the tooltip reads data-tip on hover and on keyboard focus
+function mark(className, tip) {
+  const node = el('span', { className: `mark ${className}`, tabIndex: 0 });
+  node.dataset.tip = tip;
+  node.setAttribute('aria-label', tip);
+  return node;
+}
+
+// Horizontal bar row: label, the bar (one or more segments), a value label at its end
+function barRow(label, segments, max, valueText) {
+  const total = segments.reduce((sum, s) => sum + s.value, 0);
+  const bar = el('span', { className: 'hb-bar' }, ...segments.filter((s) => s.value > 0).map((s) => {
+    const seg = mark(`seg ser-${s.series}`, s.tip);
+    seg.style.flexGrow = String(s.value);
+    return seg;
+  }));
+  const track = el('span', { className: 'hb-bar-track' }, bar, el('span', { className: 'hb-bar-value', textContent: valueText }));
+  track.style.setProperty('--r', String(total / max));
+  bar.style.setProperty('--i', String(barRow.index = (barRow.index ?? 0) + 1));
+  track.lastChild.style.setProperty('--i', String(barRow.index));
+  return el('div', { className: 'hb-bar-row' },
+    el('span', { className: 'hb-bar-label', textContent: label }),
+    el('span', { className: 'hb-bar-area' }, track));
+}
+
+function drawFleetChart(byCategory) {
+  barRow.index = 0;
+  const id = 'chart-fleet';
+  if (!byCategory.length) return chartState(id, 'No cars yet.', { href: '#dash-add', text: 'Add the first car' });
+  const cats = [...byCategory].sort((a, b) => b.count - a.count);
+  const max = Math.max(...cats.map((c) => c.count));
+  const legend = el('ul', { className: 'chart-legend' },
+    el('li', {}, el('span', { className: 'key ser-1' }), 'Free now'),
+    el('li', {}, el('span', { className: 'key ser-2' }), 'Rented'));
+  chartBody(id).replaceChildren(legend,
+    el('div', { className: 'hb-bars' }, ...cats.map((c) => {
+      const name = CATEGORY_LABELS[c.category] ?? c.category;
+      const rented = c.count - c.available;
+      return barRow(name, [
+        { value: c.available, series: 1, tip: `${name}: ${c.available} free now` },
+        { value: rented, series: 2, tip: `${name}: ${rented} rented` },
+      ], max, `${c.available} of ${c.count} free`);
+    })),
+    chartTable(['Category', 'Cars', 'Free now', 'Rented'],
+      cats.map((c) => [CATEGORY_LABELS[c.category] ?? c.category, c.count, c.available, c.count - c.available])));
+}
+
+function drawPriceChart(byCategory) {
+  barRow.index = 0;
+  const id = 'chart-prices';
+  if (!byCategory.length) return chartState(id, 'No cars yet, so there are no prices to compare.');
+  const cats = [...byCategory].sort((a, b) => a.averagePrice - b.averagePrice);
+  const max = Math.max(...cats.map((c) => c.averagePrice));
+  chartBody(id).replaceChildren(
+    el('div', { className: 'hb-bars' }, ...cats.map((c) => {
+      const name = CATEGORY_LABELS[c.category] ?? c.category;
+      const range = c.minPrice === c.maxPrice ? '' : ` (${money.format(c.minPrice)}–${money.format(c.maxPrice)})`;
+      return barRow(name, [{ value: c.averagePrice, series: 1, tip: `${name}: ${money.format(c.averagePrice)} ₸ a day on average${range}` }],
+        max, money.format(c.averagePrice));
+    })),
+    chartTable(['Category', 'Average ₸', 'Cheapest ₸', 'Most expensive ₸'],
+      cats.map((c) => [CATEGORY_LABELS[c.category] ?? c.category, money.format(c.averagePrice), money.format(c.minPrice), money.format(c.maxPrice)])));
+}
+
+function drawDaysChart(byDay) {
+  const id = 'chart-days';
+  const total = byDay.reduce((sum, d) => sum + d.bookings, 0);
+  if (!total) {
+    return chartState(id, 'No bookings in the last 30 days. When a customer rents a car, the day shows up here.',
+      { href: '/cars', text: 'Open the catalog' });
+  }
+  const max = Math.max(...byDay.map((d) => d.bookings));
+  const day = (iso) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso));
+  const cols = el('div', { className: 'cols' }, ...byDay.map((d, i) => {
+    const tip = `${day(d.date)}: ${d.bookings} ${d.bookings === 1 ? 'booking' : 'bookings'}${d.bookings ? `, ${money.format(d.revenue)} ₸` : ''}`;
+    const col = mark('col-hit', tip);
+    const fill = el('span', { className: 'col ser-1' });
+    fill.style.height = d.bookings ? `${(d.bookings / max) * 100}%` : '0';
+    fill.style.setProperty('--i', String(i));
+    col.append(fill);
+    return col;
+  }));
+  const axis = el('div', { className: 'cols-axis' },
+    el('span', { textContent: day(byDay[0].date) }),
+    el('span', { textContent: day(byDay[14].date) }),
+    el('span', { textContent: 'Today' }));
+  chartBody(id).replaceChildren(
+    el('p', { className: 'chart-total', textContent: `${total} ${total === 1 ? 'booking' : 'bookings'} in 30 days, most in one day: ${max}` }),
+    el('div', { className: 'cols-plot' }, el('span', { className: 'cols-max', textContent: String(max) }), cols),
+    axis,
+    chartTable(['Date', 'Bookings', 'Revenue ₸'],
+      byDay.filter((d) => d.bookings).map((d) => [day(d.date), d.bookings, money.format(d.revenue)])));
+}
+
+function drawTopChart(topCars) {
+  barRow.index = 0;
+  const id = 'chart-top';
+  if (!topCars.length) return chartState(id, 'No car has been booked yet.', { href: '/cars', text: 'Open the catalog' });
+  const max = topCars[0].times;
+  chartBody(id).replaceChildren(
+    el('div', { className: 'hb-bars hb-bars-names' }, ...topCars.map((t) =>
+      barRow(t.car, [{ value: t.times, series: 1, tip: `${t.car}: booked ${t.times} ${t.times === 1 ? 'time' : 'times'}` }], max, String(t.times)))),
+    chartTable(['Car', 'Times booked'], topCars.map((t) => [t.car, t.times])));
+}
+
+let chartsDrawn = false;
+function drawCharts(s) {
+  // The grow-in plays on the first draw only, not after every edit in the table below
+  const section = document.querySelector('.dash-charts');
+  section.classList.toggle('charts-intro', !chartsDrawn);
+  if (!chartsDrawn) setTimeout(() => section.classList.remove('charts-intro'), 2000);
+  chartsDrawn = true;
+  drawFleetChart(s.byCategory);
+  drawPriceChart(s.byCategory);
+  drawDaysChart(s.rentals.byDay);
+  drawTopChart(s.rentals.topCars);
+}
+
+// One tooltip for every chart: follows the pointer, or sits above a mark focused with Tab
+function initChartTip() {
+  const tip = $('chart-tip');
+  if (!tip) return;
+  const place = (x, y) => {
+    const w = tip.offsetWidth;
+    tip.style.left = `${Math.min(Math.max(8, x - w / 2), innerWidth - w - 8)}px`;
+    tip.style.top = `${Math.max(8, y - tip.offsetHeight - 12)}px`;
+  };
+  const show = (target, x, y) => {
+    tip.textContent = target.dataset.tip;
+    tip.hidden = false;
+    place(x, y);
+  };
+  document.addEventListener('pointermove', (e) => {
+    const target = e.target.closest?.('.mark[data-tip]');
+    if (!target) { if (!tip.hidden && document.activeElement?.closest?.('.mark') == null) tip.hidden = true; return; }
+    show(target, e.clientX, e.clientY);
+  });
+  document.addEventListener('focusin', (e) => {
+    const target = e.target.closest?.('.mark[data-tip]');
+    if (!target) { tip.hidden = true; return; }
+    const r = target.getBoundingClientRect();
+    show(target, r.left + r.width / 2, r.top);
+  });
+  document.addEventListener('focusout', () => { tip.hidden = true; });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tip.hidden = true; });
+  addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
 }
 
 function initDashboard() {
@@ -600,6 +861,7 @@ function initDashboard() {
   let editing = null; // the car being edited, or null when adding
 
   const say = (text, type = '') => showMessage(message, text, type);
+  initChartTip();
 
   /* Statistics */
   async function loadStats() {
@@ -617,8 +879,10 @@ function initDashboard() {
       ];
       statsBox.replaceChildren(...items.map(([label, value]) =>
         el('div', { className: 'stat' }, el('span', { className: 'stat-value', textContent: String(value) }), el('span', { className: 'stat-label', textContent: label }))));
+      drawCharts(s);
     } catch (err) {
       statsBox.replaceChildren(el('p', { className: 'message error', textContent: `Statistics: ${err.message}` }));
+      for (const id of ['chart-fleet', 'chart-prices', 'chart-days', 'chart-top']) chartState(id, `Could not load the chart: ${err.message}`);
     }
   }
 
@@ -722,6 +986,7 @@ function initDashboard() {
       if (car.photo) { photo.src = car.photo; photo.alt = `${car.brand} ${car.model}`; }
       const fields = [
         ['ID', car.id], ['Year', car.year], ['Category', CATEGORY_LABELS[car.category]], ['Transmission', car.transmission],
+        ...specList(car).filter(([k]) => !['Year', 'Category', 'Transmission', 'Seats'].includes(k)),
         ['Seats', car.seats], ['Price a day', `${money.format(car.pricePerDay)} ₸`],
         ['Status', car.available ? 'Available' : car.rentedUntil ? `Rented until ${formatDate(car.rentedUntil)}` : 'Not available'],
         ['Features', (car.features ?? []).join(', ') || '–'], ['Added', formatDate(car.addedAt)],
@@ -738,7 +1003,8 @@ function initDashboard() {
   }
 
   /* Add and edit */
-  const FIELDS = ['brand', 'model', 'year', 'category', 'transmission', 'seats', 'pricePerDay', 'features', 'available'];
+  const SPECS = ['fuel', 'drive', 'engine', 'power', 'consumption', 'luggage', 'doors', 'color'];
+  const FIELDS = ['brand', 'model', 'year', 'category', 'transmission', 'seats', 'pricePerDay', 'features', 'available', ...SPECS];
 
   function fillForm(car) {
     const f = carForm.elements;
@@ -751,6 +1017,7 @@ function initDashboard() {
     f.pricePerDay.value = car?.pricePerDay ?? '';
     f.features.value = (car?.features ?? []).join(', ');
     f.available.checked = car?.available ?? true;
+    for (const n of SPECS) f[n].value = car?.[n] ?? '';
     FIELDS.forEach((n) => f[n].removeAttribute('aria-invalid'));
     carErrors.replaceChildren();
   }
@@ -768,6 +1035,14 @@ function initDashboard() {
       pricePerDay: num(f.pricePerDay.value),
       features: f.features.value.split(',').map((s) => s.trim()).filter(Boolean),
       available: f.available.checked,
+      fuel: f.fuel.value || undefined,
+      drive: f.drive.value || undefined,
+      engine: num(f.engine.value),
+      power: num(f.power.value),
+      consumption: num(f.consumption.value),
+      luggage: num(f.luggage.value),
+      doors: num(f.doors.value),
+      color: f.color.value.trim() || undefined,
     };
   }
 
@@ -798,7 +1073,7 @@ function initDashboard() {
       // PATCH: send only what changed
       body = {};
       for (const [k, v] of Object.entries(values)) {
-        if (JSON.stringify(v) !== JSON.stringify(editing[k])) body[k] = v;
+        if (v !== undefined && JSON.stringify(v) !== JSON.stringify(editing[k])) body[k] = v;
       }
       if (Object.keys(body).length === 0) { carDialog.close(); say('Nothing changed.'); return; }
       url = `/api/cars/${encodeURIComponent(editing.id)}`;
@@ -855,7 +1130,9 @@ function initDashboard() {
 
   // Number fields: digits only
   carForm.querySelectorAll('input[type="number"]').forEach((input) => input.addEventListener('keydown', (e) => {
-    if (['-', '+', 'e', 'E', '.', ','].includes(e.key)) e.preventDefault();
+    // a decimal point is allowed only where the field takes decimals (engine, fuel use)
+    const banned = input.step === '0.1' ? ['-', '+', 'e', 'E', ','] : ['-', '+', 'e', 'E', '.', ','];
+    if (banned.includes(e.key)) e.preventDefault();
   }));
   carForm.elements.year.max = CURRENT_YEAR + 1;
 
@@ -1119,6 +1396,7 @@ initSidebar();
 initBottomBar();
 if ($('recent-list')) initHome();
 if ($('cars-list')) initCatalog();
-if ($('rent-dialog')) initRentDialog($('recent-list') ?? $('cars-list'));
+if ($('car-page')) initCarPage();
+if ($('rent-dialog')) initRentDialog($('recent-list') ?? $('cars-list') ?? $('car-page'));
 if ($('car-form')) initAddForm();
 if ($('dash-rows')) initDashboard();

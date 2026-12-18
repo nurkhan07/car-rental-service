@@ -7,7 +7,7 @@ import { requestId } from './middleware/requestId.js';
 import { logger } from './middleware/logger.js';
 import { apiNotFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
-import { notFoundPage } from './controllers/pages.controller.js';
+import { notFoundPage, carPage } from './controllers/pages.controller.js';
 import { PHOTO_DIR } from './repositories/photos.repository.js';
 
 const PUBLIC_DIR = path.join(import.meta.dirname, 'public');
@@ -27,6 +27,7 @@ app.use('/api', apiNotFound);
 
 // Pages and files: /cars serves public/cars.html, /style.css serves public/style.css, and so on
 app.use(express.static(PUBLIC_DIR, { extensions: ['html'] }));
+app.get('/cars/:id', carPage);
 app.use('/photos', express.static(PHOTO_DIR));
 app.use(notFoundPage);
 

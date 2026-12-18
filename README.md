@@ -13,6 +13,7 @@ pages, validation middleware, central error handling and a staff dashboard.
 npm install
 npm start        # http://localhost:3000
 npm run dev      # restarts on file changes
+npm run seed:demo  # sample booking history for the last 30 days (replaces data/rentals.json)
 PORT=8080 npm start
 ```
 
@@ -54,7 +55,7 @@ see `req`/`res`, repositories never build HTTP responses, every file operation i
 | Method | Path | Result |
 |---|---|---|
 | GET | `/api/cars` | `{ data, pagination }`, see query parameters below |
-| GET | `/api/cars/stats` | numbers for the dashboard and home page |
+| GET | `/api/cars/stats` | numbers and chart data for the dashboard and home page |
 | GET | `/api/cars/:id` | one car, or 404 |
 | POST | `/api/cars` | creates a car: 201, or 400 |
 | PUT | `/api/cars/:id` | replaces all editable fields: 200, 400, 404, 409 |
@@ -90,7 +91,9 @@ GET /api/cars?category=suv&search=toyota&sort=price&order=desc&page=1&limit=5
 
 Required for POST and PUT: `brand`, `model`, `year` (1990 to next year), `category`,
 `seats` (2 to 9), `pricePerDay` (1 000 to 1 000 000). Optional: `transmission`, `available`,
-`features`, and `photo` on POST. `id`, `addedAt`, `photoCredit` and `rentedUntil` are set by the
+`features`, and `photo` on POST. Technical specs, all optional: `fuel` (petrol, diesel, hybrid,
+electric), `engine` (0.6 to 8 L), `power` (40 to 1 500 hp), `drive` (fwd, rwd, awd, 4wd), `doors` (2 to 5),
+`color`, `consumption` (1 to 30 L / 100 km), `luggage` (50 to 3 000 L). `id`, `addedAt`, `photoCredit` and `rentedUntil` are set by the
 server and cannot be sent; unknown fields are rejected. Business rules checked on the whole
 record (also after a PATCH): a luxury car costs at least 30 000 ₸ a day, a minivan has at least
 7 seats. A rented car cannot be deleted or made available by editing; it has to be returned.
@@ -117,8 +120,10 @@ data file. Details of a 500 are printed only in the terminal; the server keeps r
 ## Pages
 
 `/` home, `/cars` catalog (search, filter, sort and pages through the API, rent dialog),
+`/cars/:id` one car with every specification, features, similar cars and the rent button,
 `/how-to-rent`, `/about` (team and map), `/faq`, `/contacts`, `/add-car`, and `/dashboard` for
-staff: statistics, table with search, category and status filters, sorting, page size and pages,
+staff: statistics, four charts (free and rented cars per category, average price per category,
+bookings per day for 30 days, most rented cars; each with hover hints and a table view), table with search, category and status filters, sorting, page size and pages,
 view details with bookings, add, edit (PATCH) and delete with confirmation, return a rented car.
 
 ## Photos

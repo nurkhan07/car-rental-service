@@ -125,15 +125,32 @@ export async function stats() {
   const prices = cars.map((c) => c.pricePerDay);
   const byCategory = {};
   for (const car of cars) {
-    const c = (byCategory[car.category] ??= { category: car.category, count: 0, available: 0, minPrice: Infinity, sample: null });
+    const c = (byCategory[car.category] ??= { category: car.category, count: 0, available: 0, minPrice: Infinity, maxPrice: 0, sumPrice: 0, sample: null });
     c.count += 1;
     if (car.available) c.available += 1;
     if (car.pricePerDay < c.minPrice) c.minPrice = car.pricePerDay;
+    if (car.pricePerDay > c.maxPrice) c.maxPrice = car.pricePerDay;
+    c.sumPrice += car.pricePerDay;
     if (!c.sample && car.photo) c.sample = { brand: car.brand, model: car.model, photo: car.photo, photoCredit: car.photoCredit ?? null };
   }
   const timesRented = {};
   for (const r of rentals) timesRented[r.car] = (timesRented[r.car] ?? 0) + 1;
-  const top = Object.entries(timesRented).sort((a, b) => b[1] - a[1])[0];
+  const ranked = Object.entries(timesRented).sort((a, b) => b[1] - a[1]);
+  const top = ranked[0];
+
+  // Bookings made on each of the last 30 days (UTC dates), for the dashboard chart. Days without bookings count 0.
+  const DAY = 86_400_000;
+  const today = new Date(new Date().toISOString().slice(0, 10));
+  const byDay = Array.from({ length: 30 }, (_, i) => ({
+    date: new Date(today.getTime() - (29 - i) * DAY).toISOString().slice(0, 10), bookings: 0, revenue: 0,
+  }));
+  const dayIndex = new Map(byDay.map((d, i) => [d.date, i]));
+  for (const r of rentals) {
+    const i = dayIndex.get(String(r.createdAt).slice(0, 10));
+    if (i === undefined) continue;
+    byDay[i].bookings += 1;
+    byDay[i].revenue += r.total ?? 0;
+  }
 
   return {
     cars: {
@@ -148,7 +165,9 @@ export async function stats() {
       active: rentals.filter((r) => r.status === 'active').length,
       revenue: rentals.reduce((sum, r) => sum + (r.total ?? 0), 0),
       mostRented: top ? { car: top[0], times: top[1] } : null,
+      topCars: ranked.slice(0, 5).map(([car, times]) => ({ car, times })),
+      byDay,
     },
-    byCategory: Object.values(byCategory),
+    byCategory: Object.values(byCategory).map(({ sumPrice, ...c }) => ({ ...c, averagePrice: Math.round(sumPrice / c.count) })),
   };
 }

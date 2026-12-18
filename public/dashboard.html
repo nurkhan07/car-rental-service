@@ -63,6 +63,31 @@
         <!-- Numbers from GET /api/cars/stats -->
         <div class="dash-stats" id="dash-stats" aria-live="polite"></div>
 
+        <!-- Charts, drawn by app.js from the same GET /api/cars/stats answer -->
+        <section class="dash-charts" aria-labelledby="charts-title">
+          <h2 id="charts-title">Charts</h2>
+          <p class="chart-note">Customers in the booking history are sample data (<code>npm run seed:demo</code>), like the company itself.</p>
+          <div class="chart-grid">
+            <figure class="chart" id="chart-fleet">
+              <figcaption><h3>Which categories have free cars</h3><p class="chart-sub">Cars per category, free now and rented</p></figcaption>
+              <div class="chart-body"><p class="chart-state">Loading…</p></div>
+            </figure>
+            <figure class="chart" id="chart-prices">
+              <figcaption><h3>What a day costs in each category</h3><p class="chart-sub">Average price per day, ₸. The table and the hint on each bar show the cheapest and most expensive car</p></figcaption>
+              <div class="chart-body"><p class="chart-state">Loading…</p></div>
+            </figure>
+            <figure class="chart" id="chart-days">
+              <figcaption><h3>Bookings made in the last 30 days</h3><p class="chart-sub">Bookings per day</p></figcaption>
+              <div class="chart-body"><p class="chart-state">Loading…</p></div>
+            </figure>
+            <figure class="chart" id="chart-top">
+              <figcaption><h3>Most rented cars</h3><p class="chart-sub">Times booked, top 5</p></figcaption>
+              <div class="chart-body"><p class="chart-state">Loading…</p></div>
+            </figure>
+          </div>
+          <div class="chart-tip" id="chart-tip" role="tooltip" hidden></div>
+        </section>
+
         <div class="toolbar dash-toolbar">
           <label>Search
             <input id="dash-search" type="search" placeholder="Brand, model or feature" maxlength="60">
@@ -157,6 +182,31 @@
         <label>Price per day, ₸ <input name="pricePerDay" type="number" inputmode="numeric" min="1000" step="500"></label>
         <label>Features <input name="features" placeholder="Comma separated"></label>
         <label class="checkbox full"><input name="available" type="checkbox"> Available now</label>
+        <p class="form-section">Specifications (optional)</p>
+        <label>Fuel
+          <select name="fuel">
+            <option value="">Not set</option>
+            <option value="petrol">Petrol</option>
+            <option value="diesel">Diesel</option>
+            <option value="hybrid">Hybrid</option>
+            <option value="electric">Electric</option>
+          </select>
+        </label>
+        <label>Drive
+          <select name="drive">
+            <option value="">Not set</option>
+            <option value="fwd">Front-wheel</option>
+            <option value="rwd">Rear-wheel</option>
+            <option value="awd">All-wheel</option>
+            <option value="4wd">4×4</option>
+          </select>
+        </label>
+        <label>Engine, L <input name="engine" type="number" inputmode="decimal" min="0.6" max="8" step="0.1"></label>
+        <label>Power, hp <input name="power" type="number" inputmode="numeric" min="40" max="1500" step="1"></label>
+        <label>Fuel use, L / 100 km <input name="consumption" type="number" inputmode="decimal" min="1" max="30" step="0.1"></label>
+        <label>Boot, L <input name="luggage" type="number" inputmode="numeric" min="50" max="3000" step="1"></label>
+        <label>Doors <input name="doors" type="number" inputmode="numeric" min="2" max="5" step="1"></label>
+        <label>Colour <input name="color" maxlength="30"></label>
       </div>
       <ul id="car-dialog-errors" class="error-list" aria-live="polite"></ul>
       <div class="dialog-actions">

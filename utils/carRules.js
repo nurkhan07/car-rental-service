@@ -3,6 +3,8 @@
 
 export const CATEGORIES = ['economy', 'sedan', 'suv', 'minivan', 'luxury'];
 export const TRANSMISSIONS = ['automatic', 'manual'];
+export const FUELS = ['petrol', 'diesel', 'hybrid', 'electric'];
+export const DRIVES = ['fwd', 'rwd', 'awd', '4wd'];
 export const SORT_FIELDS = { price: 'pricePerDay', year: 'year', brand: 'brand', seats: 'seats', added: 'addedAt' };
 
 // Fields a client may send, with their checks.
@@ -16,6 +18,15 @@ const FIELDS = {
   pricePerDay: { type: 'number', required: true, min: 1000, max: 1_000_000 },
   available: { type: 'boolean', default: true },
   features: { type: 'stringArray', default: [], maxItems: 12, itemMaxLength: 40 },
+  // Technical specs shown on the car page (optional)
+  fuel: { type: 'enum', values: FUELS },
+  engine: { type: 'number', min: 0.6, max: 8 }, // litres
+  power: { type: 'integer', min: 40, max: 1500 }, // horsepower
+  drive: { type: 'enum', values: DRIVES },
+  doors: { type: 'integer', min: 2, max: 5 },
+  color: { type: 'string', maxLength: 30 },
+  consumption: { type: 'number', min: 1, max: 30 }, // litres per 100 km
+  luggage: { type: 'integer', min: 50, max: 3000 }, // boot volume in litres
 };
 
 // Fields only the server sets. A client may not send them (an id equal to the URL id is tolerated).
