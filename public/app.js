@@ -25,7 +25,6 @@ function escapeHtml(value) {
   return div.innerHTML.replace(/"/g, '&quot;');
 }
 
-// fetch() + JSON; throws an Error with the server's own message when the status is not 2xx.
 // Turns the server's error body into one readable sentence:
 // { error, message, details: [{ field, message }] } -> "brand is required; year must be ..."
 function errorText(data, status) {
@@ -48,7 +47,7 @@ async function requestJson(url, options) {
   return data;
 }
 
-/* ---------- Photos: the browser makes the image smaller before sending it ---------- */
+// Photos: the browser makes the image smaller before sending it
 
 async function imageToDataUrl(file) {
   if (!PHOTO_TYPES.includes(file.type)) throw new Error('Choose a JPG, PNG or WebP image.');
@@ -64,7 +63,7 @@ async function imageToDataUrl(file) {
   return canvas.toDataURL('image/jpeg', 0.85);
 }
 
-/* ---------- Car cards ---------- */
+// Car cards
 
 function renderCar(car, { allowPhotoUpload = false } = {}) {
   const name = `${escapeHtml(car.brand)} ${escapeHtml(car.model)}`;
@@ -110,7 +109,7 @@ function renderCar(car, { allowPhotoUpload = false } = {}) {
     </article>`;
 }
 
-/* ---------- Home page: fleet numbers and recently added cars ---------- */
+// Home page: fleet numbers and recently added cars
 
 async function initHome() {
   const list = $('recent-list');
@@ -139,7 +138,7 @@ async function initHome() {
   }
 }
 
-// One card per category, with the lowest real price and a photo of a car from that category.
+// Short description on each category card.
 const CATEGORY_TEXT = {
   economy: 'Small and cheap to run, easy to park in the city.',
   sedan: 'Comfortable for daily trips and business meetings.',
@@ -174,7 +173,7 @@ function renderCategories(byCategory) {
   }).join('');
 }
 
-/* ---------- Cars page: filter, search, sort, photo upload ---------- */
+// Cars page: filter, search, sort, photo upload
 
 function initCatalog() {
   const list = $('cars-list');
@@ -305,7 +304,7 @@ function initCatalog() {
   loadCars();
 }
 
-/* ---------- Rent dialog (home and cars pages) ---------- */
+// Rent dialog (home and cars pages)
 
 function initRentDialog(listElement) {
   const dialog = $('rent-dialog');
@@ -362,9 +361,8 @@ function initRentDialog(listElement) {
       </dl>`;
   }
 
-  // "Rent this car" morphs: pill -> round spinner while saving -> green "Booked" pill with a check.
-  // Same springs as the "Loading to success" study: width 300/22, label 400/30, spinner 300/28,
-  // done label 220/20, green fill 200/30, check 120/20.
+  // "Rent this car" morphs into a spinner, then a green "Booked" pill. Springs from the "Loading to success" study:
+  // width 300/22, label 400/30, spinner 300/28, done label 220/20, green 200/30, check 120/20.
   const morph = (() => {
     const { S, step, clamp, after } = Motion;
     const txt = submit.querySelector('.morph-txt');
@@ -542,7 +540,7 @@ function initRentDialog(listElement) {
   });
 }
 
-/* ---------- Add a car page ---------- */
+// Add a car page
 
 function initAddForm() {
   const form = $('car-form');
@@ -626,7 +624,6 @@ function initAddForm() {
       });
       const data = await response.json();
       if (!response.ok) {
-        // Show the error message from the server (400)
         markInvalidFields(errorFields(data));
         showMessage(message, errorText(data, response.status), 'error');
         return;
@@ -644,7 +641,7 @@ function initAddForm() {
   });
 }
 
-/* ---------- Car page: /cars/:id with every specification ---------- */
+// Car page: /cars/:id with every specification
 
 const FUEL_LABELS = { petrol: 'Petrol', diesel: 'Diesel', hybrid: 'Hybrid', electric: 'Electric' };
 const DRIVE_LABELS = { fwd: 'Front-wheel drive', rwd: 'Rear-wheel drive', awd: 'All-wheel drive', '4wd': '4×4 (four-wheel drive)' };
@@ -737,7 +734,7 @@ async function initCarPage() {
   await load();
 }
 
-/* ---------- Dashboard: manage cars (Assignment 2, Task 6) ---------- */
+// Dashboard: manage cars (Assignment 2, Task 6)
 // Everything here is built with createElement and textContent: user text never goes through innerHTML.
 
 // el('td', { className: 'x' }, 'text', child) -> element
@@ -747,10 +744,8 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-/* ---------- Dashboard charts, built from GET /api/cars/stats ----------
-   Trend cards follow the "Stat card" study: a big number that rolls (spring 160/22), a change chip
-   (160/22), a smooth curve whose points spring to their heights one after another (200/17, 30 ms
-   apart) and a period switch whose pill slides (380/30). Category bars grow on the same point spring. */
+// Dashboard charts from GET /api/cars/stats. Springs follow the "Stat card" study:
+// number and chip 160/22, curve points and bars 200/17 (30 ms apart), period pill 380/30.
 
 const chartBody = (id) => $(id).querySelector('.chart-body');
 
@@ -780,7 +775,7 @@ function mark(className, tip) {
 const shortDay = (iso) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(iso));
 let chartsDrawn = false; // springs start from zero on the first draw only, not after every edit below
 
-/* Category bars: each bar's length is a spring */
+// Category bars: each bar's length is a spring
 const barSprings = [];
 let barsRegistered = false;
 function registerBars() { // called on the first draw: Motion is declared further down this file
@@ -861,7 +856,7 @@ function drawTopChart(topCars) {
     chartTable(['Car', 'Times booked'], topCars.map((t) => [t.car, t.times])));
 }
 
-/* Trend cards */
+// Trend cards
 const PERIODS = [7, 14, 30];
 const METRICS = [
   {
@@ -1107,7 +1102,6 @@ function initDashboard() {
   const say = (text, type = '') => showMessage(message, text, type);
   initChartTip();
 
-  /* Statistics */
   async function loadStats() {
     try {
       const s = await requestJson('/api/cars/stats');
@@ -1130,7 +1124,7 @@ function initDashboard() {
     }
   }
 
-  /* List: every filter goes to the server as a query parameter */
+  // List: every filter goes to the server as a query parameter
   function query() {
     const [sort, order] = controls.sort.value.split('-');
     const params = new URLSearchParams({ sort, order, page: String(page), limit: controls.limit.value });
@@ -1217,7 +1211,7 @@ function initDashboard() {
   controls.search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(reload, 300); });
   for (const c of [controls.category, controls.available, controls.sort, controls.limit]) c.addEventListener('change', reload);
 
-  /* View one car and its bookings */
+  // View one car and its bookings
   async function openView(id) {
     try {
       const [car, rentals] = await Promise.all([
@@ -1246,7 +1240,7 @@ function initDashboard() {
     }
   }
 
-  /* Add and edit */
+  // Add and edit
   const SPECS = ['fuel', 'drive', 'engine', 'power', 'consumption', 'luggage', 'doors', 'color'];
   const FIELDS = ['brand', 'model', 'year', 'category', 'transmission', 'seats', 'pricePerDay', 'features', 'available', ...SPECS];
 
@@ -1340,7 +1334,7 @@ function initDashboard() {
     }
   });
 
-  /* Delete with confirmation */
+  // Delete with confirmation
   let deleting = null;
   function askDelete(car) {
     deleting = car;
@@ -1361,7 +1355,7 @@ function initDashboard() {
     }
   });
 
-  /* Business operation: take a rented car back */
+  // Business operation: take a rented car back
   async function returnCar(car) {
     try {
       await requestJson(`/api/cars/${encodeURIComponent(car.id)}/return`, { method: 'POST' });
@@ -1383,9 +1377,8 @@ function initDashboard() {
   refresh();
 }
 
-/* ---------- Springs (ported from the designbookmark motion.js) ---------- */
-// A spring has a position x, a speed v, a target t, a stiffness k and a damping c.
-// With "reduce motion" on, every spring is critically damped: it arrives without bouncing.
+// Springs (ported from the designbookmark motion.js)
+// A spring: position x, speed v, target t, stiffness k, damping c. Reduced motion makes it critically damped.
 
 const Motion = (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1425,7 +1418,7 @@ const isDesktop = () => matchMedia('(min-width: 1001px)').matches;
 // offsetParent is always null for position: fixed, so check for a rendered box instead.
 const isShown = (el) => el.getClientRects().length > 0;
 
-/* ---------- Desktop: sidebar that folds to an icon rail ("Sidebar collapse") ---------- */
+// Desktop: sidebar that folds to an icon rail ("Sidebar collapse")
 
 function initSidebar() {
   const side = $('side');
@@ -1497,7 +1490,7 @@ function initSidebar() {
   });
 }
 
-/* ---------- Phone: "More" button with FAQ, Add a car and Dashboard ---------- */
+// Phone: "More" button with FAQ, Add a car and Dashboard
 
 function initMoreSheet() {
   const button = $('bar-more');
@@ -1528,7 +1521,7 @@ function initMoreSheet() {
   addEventListener('resize', () => close(false));
 }
 
-/* ---------- Phone: tab bar where the current tab shows its name ("Bottom bar") ---------- */
+// Phone: tab bar where the current tab shows its name ("Bottom bar")
 
 function initBottomBar() {
   const bar = $('bar');
@@ -1620,7 +1613,7 @@ function initBottomBar() {
   });
 }
 
-/* ---------- Every page: theme switch ---------- */
+// Every page: theme switch
 
 function initThemeToggle() {
   const buttons = [...document.querySelectorAll('[data-theme-toggle]')];

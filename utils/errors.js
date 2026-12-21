@@ -1,5 +1,4 @@
 // Error classes that carry an HTTP status. Services throw them; the error handler turns them into JSON.
-// Services only know "not found" or "conflict" as ideas; they never touch req or res.
 
 export class AppError extends Error {
   constructor(status, error, message, details) {

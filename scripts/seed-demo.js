@@ -1,9 +1,5 @@
-// Demo booking history for the dashboard charts: `npm run seed:demo`.
-// Replaces data/rentals.json with bookings for the last 30 days (a few every day, more on
-// Fridays and weekends) and sets each car's status from them. Every booking goes through the
-// same rules as the site: real cars and prices, no overlapping bookings for one car,
-// discounts from priceFor(), and names and phones that pass the rent form checks.
-// The customers are made up: this is sample data for a student project, not real people.
+// `npm run seed:demo`: replaces data/rentals.json with 30 days of sample bookings and sets car statuses from them.
+// Same rules as the site (no overlapping bookings, priceFor() discounts, valid names and phones); customers are made up.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';

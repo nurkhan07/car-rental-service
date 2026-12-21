@@ -20,7 +20,6 @@ app.use(logger);
 // A body with a photo inside can be up to about 4 MB (3 MB of image in base64)
 app.use(express.json({ limit: '5mb' }));
 
-// API
 app.use('/api/cars', carsRoutes);
 app.use('/api/rentals', rentalsRoutes);
 app.use('/api', apiNotFound);

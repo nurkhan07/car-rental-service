@@ -1,4 +1,3 @@
-// Rentals routes
 import { Router } from 'express';
 import * as rentals from '../controllers/rentals.controller.js';
 import { validateRentalQuery } from '../middleware/validate.js';

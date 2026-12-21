@@ -111,10 +111,8 @@ h3 { font-size: 1.35rem; }
 a[href], button, summary, select, label:has(input[type="checkbox"]), input[type="checkbox"], input[type="date"], input[type="file"] { cursor: pointer; }
 button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 
-/* Navigation. Desktop: a dark sidebar that folds to an icon rail ("Sidebar collapse").
-   Phone: a floating tab bar where the current tab opens to show its name ("Bottom bar").
-   Both move on the springs from the original components (see app.js); this file sets
-   the resting look, so the menus also work before or without JavaScript. */
+/* Navigation: sidebar on desktop, floating tab bar on phones. Springs live in app.js;
+   this is the resting look, so the menus also work without JavaScript. */
 :root {
   --side-open: 236px;
   --side-closed: 72px;
@@ -158,9 +156,8 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 .theme-toggle:active { background: var(--band); }
 .theme-toggle .theme-icon { width: 22px; height: 22px; flex: none; }
 
-/* Theme icon: a moon in the light theme (the button offers dark), a sun in the dark theme.
-   The moon is the sun's disc with a "shadow" circle cut out of it; switching slides the shadow
-   away, shrinks the disc and swings the rays in. */
+/* Theme icon: moon in light theme, sun in dark. The moon is the sun's disc with a shadow circle
+   cut out; switching slides the shadow away and swings the rays in. */
 .theme-icon { overflow: visible; will-change: transform; }
 .theme-icon .sun-core {
   fill: currentColor;
@@ -724,7 +721,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border: 2px solid var(
 .hb-bar-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 0.9rem; }
 .hb-bars-names .hb-bar-row { grid-template-columns: minmax(90px, 42%) minmax(0, 1fr); }
 .hb-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* --r is the hb-bar's share of the longest hb-bar (0..1); the track leaves 6.5em for the value label at the hb-bar's end */
+/* --r is the bar's share of the longest bar (0..1); the track leaves 6.5em for the value label */
 .hb-bar-area { display: block; min-width: 0; }
 .hb-bar-track { display: block; position: relative; width: calc(100% - 6.5em); height: 18px; }
 .hb-bar { display: flex; gap: 2px; height: 100%; width: calc(var(--r) * 100%); min-width: 4px; }
@@ -769,8 +766,7 @@ span.dash-thumb { display: block; }
 .table-state { padding: 28px 14px; text-align: center; color: var(--muted); }
 .table-state.error { color: var(--bad); }
 .pager-info { align-self: center; margin-left: 10px; color: var(--muted); font-size: 0.9rem; }
-/* Rent button: loading to success. The pill closes into a round spinner while the booking is
-   saved, then opens into a green pill with a check that draws itself. Springs in app.js. */
+/* Rent button: pill -> spinner while saving -> green pill with a check. Springs in app.js. */
 :root { --ok-fill: #067647; --on-ok: #ffffff; }
 [data-theme="dark"] { --ok-fill: #7ee2a4; --on-ok: #0b2615; }
 .btn-morph { position: relative; overflow: hidden; padding: 0; }

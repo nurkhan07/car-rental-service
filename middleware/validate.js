@@ -57,7 +57,7 @@ export function validateRental(req, res, next) {
   if (tel.error) details.push({ field: 'phone', message: tel.error });
 
   if (details.length) return next(new ValidationError(details));
-  // Stored cleaned: single spaces in the name, the phone as +7 (701) 234-56-78
+  // Stored cleaned: single spaces in the name, the phone as +7 (701) 482-19-36
   req.validated = { from, to, delivery: delivery ?? false, customerName: name.value, phone: tel.value };
   next();
 }
