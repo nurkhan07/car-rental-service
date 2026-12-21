@@ -65,7 +65,8 @@ async function main() {
       // Only the last three days' bookings may still be running, so today has free cars to book
       if (back > 2 && from < today && from + days * DAY > today) days = Math.max(1, Math.round((today - from) / DAY));
       const rentedNow = [...busyUntil.values()].filter((until) => until > today).length;
-      if (from + days * DAY > today && rentedNow >= MAX_RENTED_NOW) {
+      // keep three cars for bookings made today
+      if (from + days * DAY > today && rentedNow >= (back === 0 ? MAX_RENTED_NOW : MAX_RENTED_NOW - 3)) {
         if (from >= today) continue; // fleet is full for today: no new booking
         days = Math.max(1, Math.round((today - from) / DAY)); // ends today instead
       }

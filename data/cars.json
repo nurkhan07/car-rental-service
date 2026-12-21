@@ -8,7 +8,7 @@
     "transmission": "automatic",
     "seats": 5,
     "pricePerDay": 28000,
-    "available": false,
+    "available": true,
     "features": [
       "air conditioning",
       "bluetooth",
@@ -28,8 +28,7 @@
       "author": "Alexander-93",
       "license": "CC BY-SA 4.0",
       "source": "https://commons.wikimedia.org/wiki/File:Toyota_Camry_(XV70)_IMG_9081.jpg"
-    },
-    "rentedUntil": "2026-12-21"
+    }
   },
   {
     "id": "2",
@@ -101,7 +100,7 @@
     "transmission": "manual",
     "seats": 5,
     "pricePerDay": 11000,
-    "available": true,
+    "available": false,
     "features": [
       "air conditioning"
     ],
@@ -119,7 +118,8 @@
       "author": "Milhouse35",
       "license": "CC BY-SA 3.0",
       "source": "https://commons.wikimedia.org/wiki/File:Chevrolet_Cobalt_2013_in_Russia.JPG"
-    }
+    },
+    "rentedUntil": "2026-12-25"
   },
   {
     "id": "5",
@@ -162,7 +162,7 @@
     "transmission": "automatic",
     "seats": 7,
     "pricePerDay": 55000,
-    "available": true,
+    "available": false,
     "features": [
       "4x4",
       "third row",
@@ -182,7 +182,8 @@
       "author": "TTTNIS",
       "license": "CC0",
       "source": "https://commons.wikimedia.org/wiki/File:Toyota_Land_Cruiser_Prado_150.jpg"
-    }
+    },
+    "rentedUntil": "2026-12-24"
   },
   {
     "id": "7",
@@ -347,7 +348,7 @@
     "transmission": "automatic",
     "seats": 5,
     "pricePerDay": 14000,
-    "available": true,
+    "available": false,
     "features": [
       "air conditioning",
       "bluetooth"
@@ -366,7 +367,8 @@
       "author": "Kevauto",
       "license": "CC BY-SA 4.0",
       "source": "https://commons.wikimedia.org/wiki/File:2021_Kia_Rio_S_(facelift),_front_3.12.23.jpg"
-    }
+    },
+    "rentedUntil": "2026-12-23"
   },
   {
     "id": "13",
@@ -396,7 +398,7 @@
       "license": "CC BY-SA 2.0",
       "source": "https://commons.wikimedia.org/wiki/File:Lada_Vesta_(cropped).jpg"
     },
-    "rentedUntil": "2026-12-22"
+    "rentedUntil": "2026-12-23"
   },
   {
     "id": "14",
@@ -428,7 +430,7 @@
       "license": "CC BY-SA 4.0",
       "source": "https://commons.wikimedia.org/wiki/File:Hyundai_Tucson_(NX4)_1X7A0424.jpg"
     },
-    "rentedUntil": "2026-12-20"
+    "rentedUntil": "2026-12-24"
   },
   {
     "id": "15",
@@ -470,7 +472,7 @@
     "transmission": "automatic",
     "seats": 5,
     "pricePerDay": 27000,
-    "available": true,
+    "available": false,
     "features": [
       "panoramic roof",
       "360 camera"
@@ -489,7 +491,8 @@
       "author": "Captainmorlypogi1959",
       "license": "CC BY-SA 4.0",
       "source": "https://commons.wikimedia.org/wiki/File:Chery_Tiggo_7_Pro_Hybrid_2025.jpg"
-    }
+    },
+    "rentedUntil": "2026-12-25"
   },
   {
     "id": "17",
@@ -500,7 +503,7 @@
     "transmission": "automatic",
     "seats": 5,
     "pricePerDay": 25000,
-    "available": true,
+    "available": false,
     "features": [
       "rear camera",
       "apple carplay"
@@ -519,7 +522,8 @@
       "author": "Alexander Migl",
       "license": "CC BY-SA 4.0",
       "source": "https://commons.wikimedia.org/wiki/File:GWM_Haval_Jolion_Pro_Leonberg_2026_IMG_8660.jpg"
-    }
+    },
+    "rentedUntil": "2026-12-22"
   },
   {
     "id": "18",
@@ -530,7 +534,7 @@
     "transmission": "automatic",
     "seats": 8,
     "pricePerDay": 48000,
-    "available": false,
+    "available": true,
     "features": [
       "sliding doors",
       "third row",
@@ -550,8 +554,7 @@
       "author": "Dinkun Chen",
       "license": "CC BY-SA 4.0",
       "source": "https://commons.wikimedia.org/wiki/File:KIA_CARNIVAL_(KA4)_China_(7).jpg"
-    },
-    "rentedUntil": "2026-12-19"
+    }
   },
   {
     "id": "19",
@@ -562,7 +565,7 @@
     "transmission": "automatic",
     "seats": 7,
     "pricePerDay": 70000,
-    "available": false,
+    "available": true,
     "features": [
       "leather seats",
       "sliding doors",
@@ -582,8 +585,7 @@
       "author": "Alexander-93",
       "license": "CC BY-SA 4.0",
       "source": "https://commons.wikimedia.org/wiki/File:2023_Mercedes-Benz_V-Class_300d_(W447)_IMG_9812.jpg"
-    },
-    "rentedUntil": "2026-12-22"
+    }
   },
   {
     "id": "20",
@@ -626,7 +628,7 @@
     "transmission": "automatic",
     "seats": 5,
     "pricePerDay": 21000,
-    "available": false,
+    "available": true,
     "features": [
       "bluetooth",
       "rear camera"
@@ -645,8 +647,7 @@
       "author": "Avante2025",
       "license": "CC BY 4.0",
       "source": "https://commons.wikimedia.org/wiki/File:2020_Hyundai_Avante_(Elantra)_CN7.jpg"
-    },
-    "rentedUntil": "2026-12-23"
+    }
   },
   {
     "id": "22",
@@ -657,7 +658,7 @@
     "transmission": "manual",
     "seats": 5,
     "pricePerDay": 18000,
-    "available": false,
+    "available": true,
     "features": [
       "large boot",
       "air conditioning"
@@ -676,7 +677,6 @@
       "author": "Alexander Migl",
       "license": "CC BY-SA 4.0",
       "source": "https://commons.wikimedia.org/wiki/File:Skoda_Octavia_IV_Combi_RS_1X7A0352.jpg"
-    },
-    "rentedUntil": "2026-12-21"
+    }
   }
 ]
