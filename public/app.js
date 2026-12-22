@@ -361,8 +361,8 @@ function initRentDialog(listElement) {
       </dl>`;
   }
 
-  // "Rent this car" morphs into a spinner, then a green "Booked" pill. Springs from the "Loading to success" study:
-  // width 300/22, label 400/30, spinner 300/28, done label 220/20, green 200/30, check 120/20.
+  // "Rent this car" morphs into a spinner, then a green "Booked" pill (motion from designbookmark.com "Loading to success").
+  // Springs (stiffness/damping): width 300/22, label 400/30, spinner 300/28, done label 220/20, green 200/30, check 120/20.
   const morph = (() => {
     const { S, step, clamp, after } = Motion;
     const txt = submit.querySelector('.morph-txt');
@@ -744,7 +744,7 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-// Dashboard charts from GET /api/cars/stats. Springs follow the "Stat card" study:
+// Dashboard charts from GET /api/cars/stats (motion from designbookmark.com "Stat card"). Springs (stiffness/damping):
 // number and chip 160/22, curve points and bars 200/17 (30 ms apart), period pill 380/30.
 
 const chartBody = (id) => $(id).querySelector('.chart-body');
@@ -1377,7 +1377,7 @@ function initDashboard() {
   refresh();
 }
 
-// Springs (ported from the designbookmark motion.js)
+// Springs, based on the motion.js engine from designbookmark.com
 // A spring: position x, speed v, target t, stiffness k, damping c. Reduced motion makes it critically damped.
 
 const Motion = (() => {

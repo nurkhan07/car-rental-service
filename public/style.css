@@ -1,12 +1,11 @@
 /*
-  Design decisions (one line each). Direction: the Weblium "car rental" template, rebuilt as closely
-  as the owner asked, with our own navigation (sidebar on computers, bottom bar on phones).
-  - Headings: a heavy condensed face (Bahnschrift, built into Windows; Arial Narrow as fallback) like the template, with no download.
-  - Palette from the template: white and light grey bands, near-black bands, yellow and blue pill buttons.
-  - One change the owner chose: the big hero title is dark with a yellow marker behind it, because yellow text on white
-    is unreadable (about 1.6:1). Small yellow labels from the template are dark text with a yellow dash for the same reason.
-  - Sections without real data in the template (history, client numbers, reviews) are left out on purpose.
-  - Buttons are pills (as in the template); cards and inputs keep a small 4px radius.
+  Design notes. Layout inspired by a Weblium car rental template; navigation is our own
+  (sidebar on computers, bottom bar on phones).
+  - Headings: a heavy condensed face (Bahnschrift, built into Windows; Arial Narrow as fallback), no font download.
+  - Palette: white and light grey bands, near-black bands, yellow and blue pill buttons.
+  - The hero title is dark with a yellow marker behind it: yellow text on white is unreadable (about 1.6:1).
+    Small labels use dark text with a yellow dash for the same reason.
+  - Buttons are pills; cards and inputs keep a small 4px radius.
   - Shadow only on the rent dialog and the floating phone bar, the layers above the page.
   - Themes: light and dark, chosen with the theme button or by the system setting.
 */
@@ -87,7 +86,7 @@ h3 { font-size: 1.35rem; }
 .muted { color: var(--muted); }
 .strong-lead { font-weight: 700; font-size: 1.08rem; margin: 0 0 10px; }
 
-/* Small label above a heading, like the template's "— MEET FASTCAR" */
+/* Small label above a heading */
 .eyebrow {
   display: flex;
   align-items: center;
@@ -100,7 +99,7 @@ h3 { font-size: 1.35rem; }
 }
 .eyebrow::before { content: ""; width: 22px; height: 3px; background: var(--yellow); flex: none; }
 .center .eyebrow, .eyebrow.center { justify-content: center; }
-/* The hero label is not uppercase in the template and uses a blue dash and a blue city name */
+/* The hero label keeps its case and uses a blue dash and a blue city name */
 .eyebrow-blue { text-transform: none; letter-spacing: 0; font-size: 1rem; }
 .eyebrow-blue::before { background: var(--blue); }
 .eyebrow-blue .city { color: var(--blue); }
@@ -116,13 +115,13 @@ button:disabled, input:disabled, select:disabled { cursor: not-allowed; }
 :root {
   --side-open: 236px;
   --side-closed: 72px;
-  /* Navigation colours asked by the owner: pure black panels and an orange-yellow highlight */
+  /* Navigation colours: pure black panels and an orange-yellow highlight */
   --nav-bg: #000000;
   --nav-accent: #ffa800;
 }
 
 .logo { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
-/* The owner's logo: black line art on a transparent background, turned white on dark surfaces */
+/* Company logo: black line art on a transparent background, turned white on dark surfaces */
 .logo img { display: block; height: 44px; width: auto; }
 [data-theme="dark"] .logo img, .side .logo img { filter: invert(1); }
 
@@ -374,12 +373,12 @@ body { padding-left: var(--side-open); }
 .btn-outline-light { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.7); }
 .btn-outline-light:hover { background: #fff; color: #1f1f1f; }
 
-/* "PRICING ▸" style link from the template; dark text, the arrow carries the yellow */
+/* "Pricing ▸" style link: dark text, the arrow carries the yellow */
 .arrow-link { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.92rem; color: var(--text); text-decoration: none; }
 .arrow-link span { color: #d9a400; margin-left: 4px; }
 .arrow-link:hover { text-decoration: underline; }
 
-/* Home hero: white, with the template's diagonal grey sweep at the bottom */
+/* Home hero: white, with a diagonal grey sweep at the bottom */
 .hero {
   position: relative;
   overflow: hidden;
@@ -394,7 +393,7 @@ body { padding-left: var(--side-open); }
   color: var(--text);
   margin: 8px 0 36px;
 }
-/* Dark letters with a yellow marker behind their lower half: the template's yellow, but readable */
+/* Dark letters with a yellow marker behind their lower half, readable on white */
 .hero-title span {
   display: table;
   padding: 0 0.06em;
@@ -412,7 +411,7 @@ body { padding-left: var(--side-open); }
 /* Bands */
 .band { background: var(--band); padding: 72px 0 80px; }
 .band.white { background: var(--page); }
-/* The faint diagonal streaks behind the template's card rows */
+/* Faint diagonal streaks behind the card rows */
 .sweep { background: linear-gradient(118deg, var(--band) 0 42%, var(--band-2) 42% 58%, var(--band) 58%); }
 .section-head { margin-bottom: 36px; }
 .section-head.center h2 { margin-bottom: 12px; }
@@ -425,7 +424,7 @@ body { padding-left: var(--side-open); }
 .split-image img { display: block; width: 100%; height: auto; border-radius: var(--radius); }
 .split .muted { max-width: 30em; margin: 0 0 28px; }
 
-/* Category cards, like the template's SUVs / Sports cars / Luxury */
+/* Category cards */
 .category-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; }
 .category-card {
   flex: 0 1 calc((100% - 56px) / 3);
@@ -445,7 +444,7 @@ body { padding-left: var(--side-open); }
 .cat-price { margin: 0 0 22px; font-size: 0.95rem; }
 .category-card .btn { margin-top: auto; }
 
-/* Dark band, like the template's "Cars of the Month" and team row. Colours are scoped, so cards inside turn dark too */
+/* Dark band (featured cars, team). Colours are scoped, so cards inside turn dark too */
 .dark-band {
   --surface: #2b2b2b;
   --text: #f2f2f2;
@@ -465,7 +464,7 @@ body { padding-left: var(--side-open); }
 .center-text .muted { margin-left: auto; margin-right: auto; }
 .cta-actions { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; margin: 0; }
 
-/* Page heads on the inner pages: centred, like the template's section heads */
+/* Page heads on the inner pages: centred */
 .page-head {
   text-align: center;
   padding: 64px 0 52px;
@@ -502,7 +501,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border: 2px solid var(
 .message.error { color: var(--bad); }
 .message.success { color: var(--ok); }
 
-/* Car cards: white on the grey band, no border or shadow, as in the reference */
+/* Car cards: white on the grey band, no border or shadow */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
 .card { background: var(--surface); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
 .band.white .card, .page-body .card { border: 1px solid var(--border); }
@@ -561,7 +560,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border: 2px solid var(
   color: var(--muted);
 }
 
-/* How to rent: big condensed step numbers, like the year blocks of the reference */
+/* How to rent: big condensed step numbers */
 .how-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 56px; align-items: start; }
 .steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: 26px; }
 /* The number sits in a fixed column on the left; the text (with links) flows normally beside it */
@@ -594,7 +593,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border: 2px solid var(
 .terms th, .terms td { text-align: left; padding: 14px 18px; border-top: 1px solid var(--border); vertical-align: top; }
 .terms th { width: 32%; font-weight: 600; }
 
-/* Team on the About page, like the template's team row: tall photo, name, short yellow line */
+/* Team on the About page: tall photo, name, short yellow line */
 .team-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 24px; }
 .member { text-align: center; }
 .avatar, .member img {
@@ -619,7 +618,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border: 2px solid var(
 .member-name::after { content: ""; display: block; width: 40px; height: 3px; margin: 12px auto 10px; background: var(--yellow); }
 .member-role { margin: 0; color: var(--muted); font-size: 0.95rem; }
 
-/* Address card over a map, like the template's Contacts block */
+/* Address card over a map */
 .map-section {
   display: grid;
   grid-template-columns: minmax(300px, 420px) 1fr;
@@ -684,7 +683,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border: 2px solid var(
 .dash-charts { margin-bottom: 40px; }
 .dash-charts > h2 { margin: 0 0 16px; }
 .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-/* Trend cards ("Stat card" study): label, big rolling number, change chip, curve, period switch */
+/* Trend cards: label, big rolling number, change chip, curve, period switch */
 .trend-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-bottom: 16px; }
 .trend-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .chart .trend-lab { margin: 0; font: 600 0.88rem/1.3 system-ui, sans-serif; color: var(--muted); letter-spacing: 0; text-transform: none; }
