@@ -766,6 +766,12 @@ span.dash-thumb { display: block; }
 .link-button.danger { color: var(--bad); }
 .table-state { padding: 28px 14px; text-align: center; color: var(--muted); }
 .table-state.error { color: var(--bad); }
+.finder { margin-top: 56px; }
+.finder h2 { margin: 0 0 6px; }
+.finder .toolbar { margin: 18px 0 10px; }
+.finder-results { max-height: 380px; overflow: auto; }
+.finder-results thead th { position: sticky; top: 0; }
+.finder-results:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pager-info { align-self: center; margin-left: 10px; color: var(--muted); font-size: 0.9rem; }
 /* Rent button: pill -> spinner while saving -> green pill with a check. Springs in app.js. */
 :root { --ok-fill: #067647; --on-ok: #ffffff; }

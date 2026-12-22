@@ -1,12 +1,11 @@
-// `npm run seed:demo`: replaces data/rentals.json with 30 days of sample bookings and sets car statuses from them.
+// `npm run seed:demo`: replaces all bookings with 30 days of sample ones and sets car statuses from them.
 // Same rules as the site (no overlapping bookings, priceFor() discounts, valid names and phones); customers are made up.
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { pool } from '../config/db.js';
+import * as carsRepo from '../repositories/cars.repository.js';
+import * as rentalsRepo from '../repositories/rentals.repository.js';
 import { priceFor } from '../services/rentals.service.js';
 import { checkName, checkPhone } from '../utils/contactRules.js';
 
-const DATA = path.join(import.meta.dirname, '..', 'data');
 const DAY = 86_400_000;
 const DAYS_BACK = 30;
 const MAX_RENTED_NOW = 7; // keep most of the catalog bookable
@@ -32,8 +31,8 @@ const MOBILE = ['701', '702', '705', '707', '708', '747', '771', '775', '776', '
 const isoDate = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 async function main() {
-  const carsFile = path.join(DATA, 'cars.json');
-  const cars = JSON.parse(await fs.readFile(carsFile, 'utf8'));
+  const cars = await carsRepo.findAll();
+  if (!cars.length) throw new Error('There are no cars yet. Run npm run db:setup first.');
   const today = Date.parse(isoDate(Date.now()));
   const rand = random(today / DAY);
   const pick = (list) => list[Math.floor(rand() * list.length)];
@@ -80,7 +79,6 @@ async function main() {
       const booking = { from: isoDate(from), to: isoDate(to), delivery, customerName: name.value, phone: phone.value };
       const ended = to <= today;
       rentals.push({
-        id: randomUUID(),
         carId: car.id,
         car: `${car.brand} ${car.model}`,
         pricePerDay: car.pricePerDay,
@@ -93,21 +91,14 @@ async function main() {
     }
   }
 
-  // A car is available unless one of these bookings is still running
-  const active = new Map(rentals.filter((r) => r.status === 'active').map((r) => [r.carId, r]));
-  for (const car of cars) {
-    const r = active.get(car.id);
-    car.available = !r;
-    if (r) car.rentedUntil = r.to;
-    else delete car.rentedUntil;
-  }
-
-  await fs.writeFile(path.join(DATA, 'rentals.json'), `${JSON.stringify(rentals, null, 2)}\n`);
-  await fs.writeFile(carsFile, `${JSON.stringify(cars, null, 2)}\n`);
-  console.log(`${rentals.length} bookings over ${DAYS_BACK} days, ${active.size} cars rented right now`);
+  await rentalsRepo.replaceAll(rentals);
+  const active = rentals.filter((r) => r.status === 'active');
+  console.log(`${rentals.length} bookings over ${DAYS_BACK} days, ${active.length} cars rented right now`);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exitCode = 1;
-});
+main()
+  .catch((err) => {
+    console.error(`Demo history was not created: ${err.message || err.code}`);
+    process.exitCode = 1;
+  })
+  .finally(() => pool.end());

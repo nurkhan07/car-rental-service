@@ -1,12 +1,11 @@
 // Cars service: business logic for cars. It never sees Express req or res;
 // it takes plain values, uses the repositories and throws errors from utils/errors.js.
 import * as carsRepo from '../repositories/cars.repository.js';
+import * as categoriesRepo from '../repositories/categories.repository.js';
 import * as rentalsRepo from '../repositories/rentals.repository.js';
 import * as photosRepo from '../repositories/photos.repository.js';
-import { checkCarRecord, SORT_FIELDS } from '../utils/carRules.js';
-import { NotFoundError, ConflictError, ValidationError } from '../utils/errors.js';
-
-const today = () => new Date().toISOString().slice(0, 10);
+import { checkCarRecord, EMPTY_OPTIONAL } from '../utils/carRules.js';
+import { NotFoundError, ConflictError, ValidationError, BadRequestError } from '../utils/errors.js';
 
 async function findOrFail(id) {
   const car = await carsRepo.findById(id);
@@ -15,40 +14,34 @@ async function findOrFail(id) {
 }
 
 async function hasActiveRental(carId) {
-  const rentals = await rentalsRepo.findAll();
-  return rentals.some((r) => r.carId === carId && r.status === 'active');
+  return (await rentalsRepo.findAll({ carId, status: 'active' })).length > 0;
 }
 
-// Search, filters, sorting and pages. The query was already checked by the middleware.
-export async function list(query) {
-  const { category, brand, transmission, available, search, sort, order = 'asc', page = 1, limit = 10 } = query;
-  let cars = await carsRepo.findAll();
+async function unknownCategory() {
+  const names = (await categoriesRepo.findAll()).map((c) => c.name);
+  return [{ field: 'category', message: `category must be one of: ${names.join(', ')}` }];
+}
 
-  if (category) cars = cars.filter((c) => c.category === category);
-  if (brand) cars = cars.filter((c) => c.brand.toLowerCase() === brand.toLowerCase());
-  if (transmission) cars = cars.filter((c) => c.transmission === transmission);
-  if (available !== undefined) cars = cars.filter((c) => c.available === available);
-  if (search) {
-    // Case-insensitive partial match in brand, model, category and features
-    const needle = search.toLowerCase();
-    cars = cars.filter((c) =>
-      [c.brand, c.model, c.category, ...(c.features ?? [])].some((v) => String(v).toLowerCase().includes(needle))
-    );
+// The form sends categoryId; a category name ("suv") also works, as before. The rules need the name, the table the id.
+// An unknown id is not checked here: the foreign key refuses it and the error handler answers 400.
+async function withCategory(data) {
+  if (data.categoryId !== undefined) {
+    const category = await categoriesRepo.findById(data.categoryId);
+    return { ...data, category: category?.name };
   }
-  if (sort) {
-    const field = SORT_FIELDS[sort];
-    const dir = order === 'desc' ? -1 : 1;
-    cars = [...cars].sort((a, b) => {
-      const x = a[field], y = b[field];
-      const cmp = typeof x === 'string' ? x.localeCompare(y) : x - y;
-      return cmp * dir;
-    });
-  }
+  if (data.category === undefined) return data;
+  const category = await categoriesRepo.findByName(data.category);
+  if (!category) throw new ValidationError(await unknownCategory());
+  return { ...data, categoryId: category.id };
+}
 
-  const totalItems = cars.length;
-  const totalPages = Math.max(1, Math.ceil(totalItems / limit));
-  const data = cars.slice((page - 1) * limit, page * limit);
-  return { data, pagination: { page, limit, totalItems, totalPages } };
+// Search, filters, sorting and pages are done by SQL in the repository. The query was already checked by the middleware.
+export async function list({ sort, order = 'asc', page = 1, limit = 10, ...filters }) {
+  if (filters.category && !(await categoriesRepo.findByName(filters.category))) {
+    throw new BadRequestError('Invalid query parameters', await unknownCategory());
+  }
+  const { cars, total } = await carsRepo.findPage(filters, { sort, order, page, limit });
+  return { data: cars, pagination: { page, limit, totalItems: total, totalPages: Math.max(1, Math.ceil(total / limit)) } };
 }
 
 export async function getById(id) {
@@ -56,49 +49,40 @@ export async function getById(id) {
 }
 
 export async function create(data, photo) {
-  const problems = checkCarRecord(data);
+  const car = await withCategory(data);
+  const problems = checkCarRecord(car);
   if (problems.length) throw new ValidationError(problems);
-  const record = { ...data, addedAt: today() };
-  if (photo) record.photo = await photosRepo.save(photo.buffer, photo.ext);
-  return carsRepo.create(record);
-}
+  if (!photo) return carsRepo.create(car);
 
-// A rented car cannot be made "available" by editing it: it has to be returned first.
-async function guardAvailability(existing, next) {
-  if (!existing.available && next.available && (await hasActiveRental(existing.id))) {
-    throw new ConflictError(`${existing.brand} ${existing.model} is rented; return it before making it available`);
+  const url = await photosRepo.save(photo.buffer, photo.ext);
+  try {
+    return await carsRepo.create({ ...car, photo: url });
+  } catch (err) {
+    await photosRepo.removeByUrl(url); // the car was not saved, so its photo is not needed
+    throw err;
   }
 }
 
-// Server-managed fields survive PUT and PATCH.
-const keepServerFields = (existing) => ({
-  addedAt: existing.addedAt,
-  ...(existing.photo ? { photo: existing.photo } : {}),
-  ...(existing.photoCredit ? { photoCredit: existing.photoCredit } : {}),
-  ...(existing.rentedUntil && !existing.available ? { rentedUntil: existing.rentedUntil } : {}),
-});
-
-// PUT: the client sends the whole car; everything editable is replaced.
-export async function replace(id, data) {
-  const existing = await findOrFail(id);
-  const problems = checkCarRecord(data);
+// Checks the car as it will be after the change, then saves only the changed columns.
+async function save(existing, changes) {
+  const after = { ...existing, ...changes };
+  const problems = checkCarRecord(after);
   if (problems.length) throw new ValidationError(problems);
-  await guardAvailability(existing, data);
-  const record = { ...data, ...keepServerFields(existing) };
-  if (record.available) delete record.rentedUntil;
-  return carsRepo.replace(id, record);
+  // A rented car cannot be made "available" by editing it: it has to be returned first.
+  if (!existing.available && after.available && (await hasActiveRental(existing.id))) {
+    throw new ConflictError(`${existing.brand} ${existing.model} is rented; return it before making it available`);
+  }
+  return carsRepo.update(existing.id, after.available ? { ...changes, rentedUntil: null } : changes);
+}
+
+// PUT: the client sends the whole car; optional fields that are not sent become empty.
+export async function replace(id, data) {
+  return save(await findOrFail(id), { ...EMPTY_OPTIONAL, ...(await withCategory(data)) });
 }
 
 // PATCH: only the sent fields change; the merged car must still follow the rules.
 export async function patch(id, changes) {
-  const existing = await findOrFail(id);
-  const merged = { ...existing, ...changes };
-  const problems = checkCarRecord(merged);
-  if (problems.length) throw new ValidationError(problems);
-  await guardAvailability(existing, merged);
-  const record = { ...merged, ...keepServerFields(existing) };
-  if (record.available) delete record.rentedUntil;
-  return carsRepo.replace(id, record);
+  return save(await findOrFail(id), await withCategory(changes));
 }
 
 export async function remove(id) {
@@ -113,8 +97,8 @@ export async function remove(id) {
 export async function setPhoto(id, photo) {
   const existing = await findOrFail(id);
   const url = await photosRepo.save(photo.buffer, photo.ext);
-  const { photoCredit, ...rest } = existing; // our own upload: the old credit no longer applies
-  const updated = await carsRepo.replace(id, { ...rest, photo: url });
+  // our own upload: the old credit no longer applies
+  const updated = await carsRepo.update(id, { photo: url, photoAuthor: null, photoLicense: null, photoSource: null });
   if (existing.photo) await photosRepo.removeByUrl(existing.photo);
   return updated;
 }
@@ -125,7 +109,7 @@ export async function stats() {
   const prices = cars.map((c) => c.pricePerDay);
   const byCategory = {};
   for (const car of cars) {
-    const c = (byCategory[car.category] ??= { category: car.category, count: 0, available: 0, minPrice: Infinity, maxPrice: 0, sumPrice: 0, sample: null });
+    const c = (byCategory[car.category] ??= { category: car.category, title: car.categoryTitle, count: 0, available: 0, minPrice: Infinity, maxPrice: 0, sumPrice: 0, sample: null });
     c.count += 1;
     if (car.available) c.available += 1;
     if (car.pricePerDay < c.minPrice) c.minPrice = car.pricePerDay;

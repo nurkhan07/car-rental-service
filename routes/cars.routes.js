@@ -1,11 +1,12 @@
 // Cars routes: only connect methods and paths to middleware and controller functions.
 import { Router } from 'express';
 import * as cars from '../controllers/cars.controller.js';
-import { validateCar, validateCarQuery, validatePhoto, validateRental } from '../middleware/validate.js';
+import { validateCar, validateCarQuery, validateId, validatePhoto, validateRental } from '../middleware/validate.js';
 import { requireAdmin } from '../middleware/adminSession.js';
 import { methodNotAllowed } from '../middleware/methodNotAllowed.js';
 
 const router = Router();
+router.param('id', validateId);
 
 router.route('/')
   .get(validateCarQuery, cars.list)

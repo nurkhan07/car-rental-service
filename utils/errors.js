@@ -51,3 +51,11 @@ export class ConflictError extends AppError {
     super(409, 'Conflict', message);
   }
 }
+
+// Another server failed, not ours. `cause` is the real reason, printed only in the terminal.
+export class BadGatewayError extends AppError {
+  constructor(message, cause) {
+    super(502, 'Bad Gateway', message);
+    this.cause = cause;
+  }
+}

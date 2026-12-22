@@ -1,9 +1,17 @@
 // Reusable validation middleware. Invalid requests stop here with 400,
 // so they never reach the services and never change the data files.
-import { checkCarBody, CATEGORIES, TRANSMISSIONS, SORT_FIELDS } from '../utils/carRules.js';
+import { checkCarBody, TRANSMISSIONS, SORT_FIELDS, MAX_ID } from '../utils/carRules.js';
 import { parsePhoto } from '../utils/photo.js';
 import { checkName, checkPhone } from '../utils/contactRules.js';
 import { ValidationError, BadRequestError } from '../utils/errors.js';
+
+const isId = (text) => /^\d+$/.test(text) && Number(text) <= MAX_ID;
+
+// Runs for every route with :id. "abc" cannot be an id, so the database is not asked.
+export function validateId(req, res, next, id) {
+  if (!isId(id)) return next(new BadRequestError('ID must be a number', [{ field: 'id', message: 'id must be a number' }]));
+  next();
+}
 
 // validateCar('create' | 'replace' | 'patch'): for POST, PUT and PATCH on /api/cars
 export function validateCar(mode) {
@@ -77,8 +85,7 @@ export function validateCarQuery(req, res, next) {
   }
 
   const category = one('category');
-  if (category) CATEGORIES.includes(category) ? (out.category = category)
-    : details.push({ field: 'category', message: `category must be one of: ${CATEGORIES.join(', ')}` });
+  if (category) out.category = category; // the service checks that the table has it
 
   const brand = one('brand');
   if (brand) out.brand = brand.trim();
@@ -100,8 +107,8 @@ export function validateCarQuery(req, res, next) {
   }
 
   const sort = one('sort');
-  if (sort) SORT_FIELDS[sort] ? (out.sort = sort)
-    : details.push({ field: 'sort', message: `sort must be one of: ${Object.keys(SORT_FIELDS).join(', ')}` });
+  if (sort) SORT_FIELDS.includes(sort) ? (out.sort = sort)
+    : details.push({ field: 'sort', message: `sort must be one of: ${SORT_FIELDS.join(', ')}` });
 
   const order = one('order');
   if (order) ['asc', 'desc'].includes(order) ? (out.order = order)
@@ -127,12 +134,29 @@ export function validateRentalQuery(req, res, next) {
   for (const key of Object.keys(req.query)) {
     if (!['carId', 'status'].includes(key)) details.push({ field: key, message: `Unknown query parameter ${key}` });
   }
-  if (req.query.carId) out.carId = String(req.query.carId);
+  if (req.query.carId) {
+    isId(req.query.carId) ? (out.carId = Number(req.query.carId))
+      : details.push({ field: 'carId', message: 'carId must be a number' });
+  }
   if (req.query.status) {
     ['active', 'returned'].includes(req.query.status) ? (out.status = req.query.status)
       : details.push({ field: 'status', message: 'status must be active or returned' });
   }
   if (details.length) return next(new BadRequestError('Invalid query parameters', details));
   req.listQuery = out;
+  next();
+}
+
+// Query of GET /api/external: the brand to look for. It starts with a letter or digit, so it cannot change the API path.
+const BRAND = /^[\p{L}\d][\p{L}\d .&'-]*$/u;
+
+export function validateExternalQuery(req, res, next) {
+  const query = typeof req.query.query === 'string' ? req.query.query.trim() : '';
+  let message;
+  if (!query) message = 'query is required, for example ?query=toyota';
+  else if (query.length < 2 || query.length > 40) message = 'query must be from 2 to 40 characters';
+  else if (!BRAND.test(query)) message = 'query can contain letters, digits, spaces and . & \' -';
+  if (message) return next(new BadRequestError(message, [{ field: 'query', message }]));
+  req.externalQuery = query;
   next();
 }

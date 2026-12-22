@@ -3,6 +3,8 @@ import express from 'express';
 import path from 'node:path';
 import carsRoutes from './routes/cars.routes.js';
 import rentalsRoutes from './routes/rentals.routes.js';
+import categoriesRoutes from './routes/categories.routes.js';
+import externalRoutes from './routes/external.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import { requestId } from './middleware/requestId.js';
 import { logger } from './middleware/logger.js';
@@ -25,6 +27,8 @@ app.use(express.json({ limit: '5mb' }));
 
 app.use('/api/cars', carsRoutes);
 app.use('/api/rentals', rentalsRoutes);
+app.use('/api/categories', categoriesRoutes);
+app.use('/api/external', externalRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api', apiNotFound);
 

@@ -4,7 +4,6 @@ const $ = (id) => document.getElementById(id);
 const money = new Intl.NumberFormat('ru-RU');
 const CURRENT_YEAR = new Date().getFullYear();
 const DELIVERY_PRICE = 5000;
-const CATEGORY_LABELS = { economy: 'Economy', sedan: 'Sedan', suv: 'SUV', minivan: 'Minivan', luxury: 'Luxury' };
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 let cars = []; // cars shown on the current page
@@ -49,6 +48,24 @@ async function requestJson(url, options) {
   return data;
 }
 
+// Categories are records of the table categories. One request per page is shared by every list on it.
+let categoriesRequest = null;
+function loadCategories() {
+  categoriesRequest ??= requestJson('/api/categories').catch((err) => {
+    categoriesRequest = null; // the next call tries again
+    throw err;
+  });
+  return categoriesRequest;
+}
+
+// Adds the categories to a <select> after its first option. `key` is what the option sends: 'id' or 'name'.
+async function fillCategories(select, key) {
+  if (select.options.length > 1) return;
+  const categories = await loadCategories();
+  if (select.options.length > 1) return; // filled by another call while this one waited
+  select.append(...categories.map((c) => new Option(c.title, c[key])));
+}
+
 // Photos: the browser makes the image smaller before sending it
 
 async function imageToDataUrl(file) {
@@ -89,7 +106,7 @@ function renderCar(car) {
           <span class="badge ${car.available ? 'yes' : 'no'}">${car.available ? 'Available' : 'Rented'}</span>
         </div>
         <p class="meta">
-          ${escapeHtml(car.year)} · ${escapeHtml(CATEGORY_LABELS[car.category] ?? car.category)} ·
+          ${escapeHtml(car.year)} · ${escapeHtml(car.categoryTitle)} ·
           ${escapeHtml(car.transmission)} · ${escapeHtml(car.seats)} seats
         </p>
         ${tags ? `<ul class="tags">${tags}</ul>` : ''}
@@ -115,16 +132,17 @@ async function initHome() {
   const list = $('recent-list');
   const message = $('list-message');
   try {
-    // Two requests in parallel: the numbers from /api/cars/stats and the three newest cars
-    const [stats, recent] = await Promise.all([
+    // In parallel: the numbers, the three newest cars and the categories
+    const [stats, recent, categories] = await Promise.all([
       requestJson('/api/cars/stats'),
       requestJson('/api/cars?sort=added&order=desc&limit=3'),
+      loadCategories(),
     ]);
     $('stat-total').textContent = stats.cars.total;
     $('stat-available').textContent = stats.cars.available;
     $('stat-min').textContent = stats.cars.minPrice ? money.format(stats.cars.minPrice) : '–';
 
-    renderCategories(stats.byCategory);
+    renderCategories(categories, stats.byCategory);
     redraw = initHome; // after a rent the numbers above change too, so the whole block reloads
 
     cars = recent.data;
@@ -138,23 +156,14 @@ async function initHome() {
   }
 }
 
-// Short description on each category card.
-const CATEGORY_TEXT = {
-  economy: 'Small and cheap to run, easy to park in the city.',
-  sedan: 'Comfortable for daily trips and business meetings.',
-  suv: 'High clearance and all-wheel drive for winter roads.',
-  minivan: 'Room for up to nine people and their luggage.',
-  luxury: 'Premium cars for special occasions and guests.',
-};
-
-// One card per category from /api/cars/stats: count, lowest price and a sample photo.
-function renderCategories(byCategory) {
+// One card per category: its text from the table, and the count, lowest price and a sample photo from the statistics.
+function renderCategories(categories, byCategory) {
   const box = $('category-list');
   if (!box) return;
-  box.innerHTML = Object.keys(CATEGORY_LABELS).map((key) => {
-    const cat = byCategory.find((c) => c.category === key);
+  box.innerHTML = categories.map((category) => {
+    const cat = byCategory.find((c) => c.category === category.name);
     if (!cat) return '';
-    const label = CATEGORY_LABELS[key];
+    const label = escapeHtml(category.title);
     const sample = cat.sample;
     const credit = sample?.photoCredit
       ? `<figcaption class="photo-credit">Photo: <a href="${escapeHtml(sample.photoCredit.source)}" target="_blank" rel="noopener">${escapeHtml(sample.photoCredit.author)}</a>, ${escapeHtml(sample.photoCredit.license)}</figcaption>`
@@ -166,9 +175,9 @@ function renderCategories(byCategory) {
       <article class="category-card">
         ${image}
         <h3>${label}</h3>
-        <p class="muted">${CATEGORY_TEXT[key]}</p>
+        <p class="muted">${escapeHtml(category.description)}</p>
         <p class="cat-price">from <b>${money.format(cat.minPrice)} ₸</b> a day · ${cat.count} car(s)</p>
-        <a class="btn btn-yellow" href="/cars?category=${key}" aria-label="See ${label} cars">See cars</a>
+        <a class="btn btn-yellow" href="/cars?category=${encodeURIComponent(category.name)}" aria-label="See ${label} cars">See cars</a>
       </article>`;
   }).join('');
 }
@@ -255,8 +264,14 @@ function initCatalog() {
   const reload = () => { page = 1; loadCars(); };
 
   // Links like /cars?category=suv (from the home page) open the page already filtered.
-  const fromUrl = new URLSearchParams(location.search).get('category');
-  if (fromUrl && CATEGORY_LABELS[fromUrl]) categoryFilter.value = fromUrl;
+  async function start() {
+    try {
+      await fillCategories(categoryFilter, 'name');
+      const fromUrl = new URLSearchParams(location.search).get('category');
+      if ([...categoryFilter.options].some((o) => o.value === fromUrl)) categoryFilter.value = fromUrl;
+    } catch { /* loadCars shows the error */ }
+    loadCars();
+  }
   categoryFilter.addEventListener('change', () => {
     const url = new URL(location.href);
     if (categoryFilter.value) url.searchParams.set('category', categoryFilter.value);
@@ -270,7 +285,7 @@ function initCatalog() {
   sortSelect.addEventListener('change', reload);
   onlyAvailable.addEventListener('change', reload);
 
-  loadCars();
+  start();
 }
 
 // Rent dialog (home and cars pages)
@@ -406,7 +421,7 @@ function initRentDialog(listElement) {
   listElement.addEventListener('click', async (event) => {
     const button = event.target.closest('[data-rent]');
     if (!button) return;
-    selected = cars.find((c) => c.id === button.dataset.rent);
+    selected = cars.find((c) => String(c.id) === button.dataset.rent);
     if (!selected) return;
     const today = new Date();
     rentCar.textContent = `${selected.brand} ${selected.model}, ${selected.year} · ${money.format(selected.pricePerDay)} ₸ per day`;
@@ -481,7 +496,7 @@ function initRentDialog(listElement) {
         <dt>Dates</dt><dd>${escapeHtml(formatDate(rental.from))} – ${escapeHtml(formatDate(rental.to))} (${rental.days} day(s))</dd>
         <dt>Name</dt><dd>${escapeHtml(rental.customerName)}</dd>
         <dt>Total</dt><dd><b>${money.format(rental.total)} ₸</b></dd>
-        <dt>Booking no.</dt><dd>${escapeHtml(rental.id.slice(0, 8).toUpperCase())}</dd>`;
+        <dt>Booking no.</dt><dd>${escapeHtml(String(rental.id).padStart(6, '0'))}</dd>`;
       fields.hidden = true;
       done.hidden = false;
     } catch {
@@ -506,7 +521,7 @@ const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 function specList(car) {
   const rows = [
     ['Year', car.year],
-    ['Category', CATEGORY_LABELS[car.category] ?? car.category],
+    ['Category', car.categoryTitle],
     ['Transmission', car.transmission && cap(car.transmission)],
     ['Drive', car.drive && DRIVE_LABELS[car.drive]],
     ['Fuel', car.fuel && FUEL_LABELS[car.fuel]],
@@ -530,14 +545,14 @@ async function initCarPage() {
     try {
       car = await requestJson(`/api/cars/${encodeURIComponent(id)}`);
     } catch (err) {
-      $('car-title').textContent = err.status === 404 ? 'Car not found' : 'Could not load the car';
+      $('car-title').textContent = [400, 404].includes(err.status) ? 'Car not found' : 'Could not load the car';
       message.className = 'message error';
       message.replaceChildren(err.message + ' ', el('a', { href: '/cars', textContent: 'Back to all cars' }));
       return;
     }
     document.title = `${car.brand} ${car.model} · Astana Car Rental`;
     $('car-title').textContent = `${car.brand} ${car.model}`;
-    $('car-category').textContent = CATEGORY_LABELS[car.category] ?? car.category;
+    $('car-category').textContent = car.categoryTitle;
     $('car-sub').textContent = [car.year, car.fuel && FUEL_LABELS[car.fuel], car.power && `${car.power} hp`, car.transmission && cap(car.transmission)]
       .filter(Boolean).join(' · ');
 
@@ -672,7 +687,7 @@ function drawFleetChart(byCategory, cars) {
       el('li', {}, el('span', { className: 'key ser-1' }), 'Free now'),
       el('li', {}, el('span', { className: 'key ser-2' }), 'Rented')),
     el('div', { className: 'hb-bars' }, ...cats.map((c, i) => {
-      const name = CATEGORY_LABELS[c.category] ?? c.category;
+      const name = c.title;
       const rented = c.count - c.available;
       return barRow(name, [
         { value: c.available, series: 1, tip: `${name}: ${c.available} free now` },
@@ -680,7 +695,7 @@ function drawFleetChart(byCategory, cars) {
       ], max, `${c.available} of ${c.count}`, i);
     })),
     chartTable(['Category', 'Cars', 'Free now', 'Rented'],
-      cats.map((c) => [CATEGORY_LABELS[c.category] ?? c.category, c.count, c.available, c.count - c.available])));
+      cats.map((c) => [c.title, c.count, c.available, c.count - c.available])));
 }
 
 function drawPriceChart(byCategory, cars) {
@@ -691,13 +706,13 @@ function drawPriceChart(byCategory, cars) {
   const max = Math.max(...cats.map((c) => c.averagePrice));
   chartBody(id).replaceChildren(
     el('div', { className: 'hb-bars' }, ...cats.map((c, i) => {
-      const name = CATEGORY_LABELS[c.category] ?? c.category;
+      const name = c.title;
       const range = c.minPrice === c.maxPrice ? '' : ` (${money.format(c.minPrice)}–${money.format(c.maxPrice)})`;
       return barRow(name, [{ value: c.averagePrice, series: 1, tip: `${name}: ${money.format(c.averagePrice)} ₸ a day on average${range}` }],
         max, money.format(c.averagePrice), i);
     })),
     chartTable(['Category', 'Average ₸', 'Cheapest ₸', 'Most expensive ₸'],
-      cats.map((c) => [CATEGORY_LABELS[c.category] ?? c.category, money.format(c.averagePrice), money.format(c.minPrice), money.format(c.maxPrice)])));
+      cats.map((c) => [c.title, money.format(c.averagePrice), money.format(c.minPrice), money.format(c.maxPrice)])));
 }
 
 function drawTopChart(topCars) {
@@ -786,10 +801,10 @@ function trendCard(metric) {
     const max = Math.max(1, ...now.map(metric.point)) * 1.08;
     ys.forEach((s, i) => after(i * 0.03, () => {
       if (period !== p) return;
-      const k = Math.min(i, p - 1);
-      s.t = metric.point(now[k]) / max;
-      xs[i].t = p === 1 ? 1 : k / (p - 1);
+      s.t = metric.point(now[Math.min(i, p - 1)]) / max;
     }));
+    // All points move sideways together, so the curve never turns back.
+    xs.forEach((s, i) => { s.t = Math.min(i, p - 1) / (p - 1); });
     plot.setAttribute('aria-label', `${metric.label}, last ${p} days: ${metric.show(total)}. Use the arrow keys to read each day.`);
     tableBox.replaceChildren(chartTable(['Date', metric.label], now.map((d) => [shortDay(d.date), metric.tip(d).split(': ')[1]])));
     hover = -1;
@@ -1034,7 +1049,7 @@ function initDashboard() {
     return el('tr', {},
       el('td', {}, el('div', { className: 'dash-car' }, thumb, el('span', { textContent: name }))),
       el('td', { textContent: String(car.year) }),
-      el('td', { textContent: CATEGORY_LABELS[car.category] ?? car.category }),
+      el('td', { textContent: car.categoryTitle }),
       el('td', { textContent: `${money.format(car.pricePerDay)} ₸` }),
       el('td', {}, status),
       el('td', {}, actions));
@@ -1079,7 +1094,7 @@ function initDashboard() {
       photo.hidden = !car.photo;
       if (car.photo) { photo.src = car.photo; photo.alt = `${car.brand} ${car.model}`; }
       const fields = [
-        ['ID', car.id], ['Year', car.year], ['Category', CATEGORY_LABELS[car.category]], ['Transmission', car.transmission],
+        ['ID', car.id], ['Year', car.year], ['Number plate', car.plate ?? '–'], ['Category', car.categoryTitle], ['Transmission', car.transmission],
         ...specList(car).filter(([k]) => !['Year', 'Category', 'Transmission', 'Seats'].includes(k)),
         ['Seats', car.seats], ['Price a day', `${money.format(car.pricePerDay)} ₸`],
         ['Status', car.available ? 'Available' : car.rentedUntil ? `Rented until ${formatDate(car.rentedUntil)}` : 'Not available'],
@@ -1098,18 +1113,19 @@ function initDashboard() {
 
   // Add and edit
   const SPECS = ['fuel', 'drive', 'engine', 'power', 'consumption', 'luggage', 'doors', 'color'];
-  const FIELDS = ['brand', 'model', 'year', 'category', 'transmission', 'seats', 'pricePerDay', 'features', 'available', ...SPECS];
+  const FIELDS = ['brand', 'model', 'year', 'categoryId', 'transmission', 'seats', 'pricePerDay', 'features', 'plate', 'available', ...SPECS];
 
   function fillForm(car) {
     const f = carForm.elements;
     f.brand.value = car?.brand ?? '';
     f.model.value = car?.model ?? '';
     f.year.value = car?.year ?? '';
-    f.category.value = car?.category ?? '';
+    f.categoryId.value = car?.categoryId ?? '';
     f.transmission.value = car?.transmission ?? 'automatic';
     f.seats.value = car?.seats ?? '';
     f.pricePerDay.value = car?.pricePerDay ?? '';
     f.features.value = (car?.features ?? []).join(', ');
+    f.plate.value = car?.plate ?? '';
     f.available.checked = car?.available ?? true;
     for (const n of SPECS) f[n].value = car?.[n] ?? '';
     FIELDS.forEach((n) => f[n].removeAttribute('aria-invalid'));
@@ -1153,11 +1169,12 @@ function initDashboard() {
       brand: f.brand.value.trim(),
       model: f.model.value.trim(),
       year: num(f.year.value),
-      category: f.category.value || undefined,
+      categoryId: num(f.categoryId.value),
       transmission: f.transmission.value,
       seats: num(f.seats.value),
       pricePerDay: num(f.pricePerDay.value),
       features: f.features.value.split(',').map((s) => s.trim()).filter(Boolean),
+      plate: f.plate.value.trim() || undefined,
       available: f.available.checked,
       fuel: f.fuel.value || undefined,
       drive: f.drive.value || undefined,
@@ -1170,21 +1187,51 @@ function initDashboard() {
     };
   }
 
-  function openAdd() {
-    editing = null;
-    $('car-dialog-title').textContent = 'Add a car';
-    fillForm(null);
-    carDialog.showModal();
-  }
-
-  function openEdit(car) {
+  // `car` is the car being edited; `draft` fills a new car with what is already known.
+  async function openForm(title, car, draft = null) {
+    let problem = '';
+    try {
+      await fillCategories(carForm.elements.categoryId, 'id');
+    } catch (err) {
+      problem = `Could not load categories: ${err.message}`;
+    }
     editing = car;
-    $('car-dialog-title').textContent = `Edit ${car.brand} ${car.model}`;
-    fillForm(car);
+    $('car-dialog-title').textContent = title;
+    fillForm(car ?? draft);
+    if (problem) showErrors(problem);
     carDialog.showModal();
   }
+  const openAdd = (draft) => openForm('Add a car', null, draft);
+  const openEdit = (car) => openForm(`Edit ${car.brand} ${car.model}`, car);
 
-  $('dash-add').addEventListener('click', openAdd);
+  $('dash-add').addEventListener('click', () => openAdd());
+
+  // Find a model: data of the external API through our server
+  $('finder-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = event.submitter;
+    const note = $('finder-message');
+    const box = $('finder-results');
+    box.hidden = true;
+    button.disabled = true;
+    showMessage(note, 'Looking for models…');
+    try {
+      const { total, data } = await requestJson(`/api/external?${new URLSearchParams({ query: $('finder-query').value.trim() })}`);
+      $('finder-rows').replaceChildren(...data.map((m) => el('tr', {},
+        el('td', { textContent: m.make }),
+        el('td', { textContent: m.model }),
+        el('td', { textContent: String(m.modelId) }),
+        el('td', {}, el('div', { className: 'row-actions' },
+          actionButton('Add', `Add ${m.make} ${m.model}`, () => openAdd({ brand: m.make, model: m.model })))))));
+      box.hidden = false;
+      box.scrollTop = 0;
+      showMessage(note, total > data.length ? `Showing ${data.length} of ${total} models. Write the brand in full to see fewer.` : `${total} model(s) found.`);
+    } catch (err) {
+      showMessage(note, err.status ? err.message : 'Could not reach the server.', 'error');
+    } finally {
+      button.disabled = false;
+    }
+  });
 
   carForm.addEventListener('submit', async (event) => {
     if (event.submitter?.value !== 'save') return;
@@ -1197,7 +1244,8 @@ function initDashboard() {
       // PATCH: send only what changed
       body = {};
       for (const [k, v] of Object.entries(values)) {
-        if (v !== undefined && JSON.stringify(v) !== JSON.stringify(editing[k])) body[k] = v;
+        if (v === undefined && editing[k] !== undefined) body[k] = null; // the field was emptied
+        else if (v !== undefined && JSON.stringify(v) !== JSON.stringify(editing[k])) body[k] = v;
       }
       if (Object.keys(body).length === 0 && !newPhoto) { carDialog.close(); say('Nothing changed.'); return; }
       url = `/api/cars/${encodeURIComponent(editing.id)}`;
@@ -1266,6 +1314,7 @@ function initDashboard() {
   }));
   carForm.elements.year.max = CURRENT_YEAR + 1;
 
+  fillCategories(controls.category, 'name').catch(() => {}); // loadRows shows the error
   refresh();
 }
 

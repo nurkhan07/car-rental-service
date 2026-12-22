@@ -97,11 +97,6 @@
           <label>Category
             <select id="dash-category">
               <option value="">All categories</option>
-              <option value="economy">Economy</option>
-              <option value="sedan">Sedan</option>
-              <option value="suv">SUV</option>
-              <option value="minivan">Minivan</option>
-              <option value="luxury">Luxury</option>
             </select>
           </label>
           <label>Status
@@ -151,6 +146,23 @@
           </table>
         </div>
         <nav class="pager" id="dash-pager" aria-label="Pages"></nav>
+
+        <!-- External API: the server asks NHTSA, this page asks only our GET /api/external?query=... -->
+        <section class="finder" aria-labelledby="finder-title">
+          <h2 id="finder-title">Find a model</h2>
+          <p class="muted">Write a brand and choose a model from the open NHTSA list (cars sold in the USA) to start a new car.</p>
+          <form id="finder-form" class="toolbar" novalidate>
+            <label>Brand <input id="finder-query" type="search" maxlength="40" placeholder="Toyota" autocomplete="off"></label>
+            <button type="submit" class="btn btn-yellow">Find models</button>
+          </form>
+          <p id="finder-message" class="message" role="status"></p>
+          <div class="table-wrap finder-results" id="finder-results" tabindex="0" role="region" aria-label="Models found" hidden>
+            <table class="dash-table">
+              <thead><tr><th scope="col">Make</th><th scope="col">Model</th><th scope="col">NHTSA ID</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+              <tbody id="finder-rows"></tbody>
+            </table>
+          </div>
+        </section>
       </div>
     </section>
   </main>
@@ -166,13 +178,8 @@
         <label>Model <input name="model" maxlength="40"></label>
         <label>Year <input name="year" type="number" inputmode="numeric" min="1990" step="1"></label>
         <label>Category
-          <select name="category">
+          <select name="categoryId">
             <option value="">Choose…</option>
-            <option value="economy">Economy</option>
-            <option value="sedan">Sedan</option>
-            <option value="suv">SUV</option>
-            <option value="minivan">Minivan</option>
-            <option value="luxury">Luxury</option>
           </select>
         </label>
         <label>Transmission
@@ -184,6 +191,7 @@
         <label>Seats <input name="seats" type="number" inputmode="numeric" min="2" max="9" step="1"></label>
         <label>Price per day, ₸ <input name="pricePerDay" type="number" inputmode="numeric" min="1000" step="500"></label>
         <label>Features <input name="features" placeholder="Comma separated"></label>
+        <label>Number plate (optional) <input name="plate" maxlength="12" placeholder="123 AB 01" autocomplete="off"></label>
         <label class="checkbox full"><input name="available" type="checkbox"> Available now</label>
         <div class="full photo-field">
           <label for="car-photo">Photo (optional): JPG, PNG or WebP, up to 3 MB</label>
