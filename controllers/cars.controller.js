@@ -9,7 +9,9 @@ export async function list(req, res) {
 }
 
 export async function stats(req, res) {
-  res.json(await carsService.stats());
+  const { rentals, ...forEveryone } = await carsService.stats();
+  // Revenue and bookings are for the admin; the home page needs only the fleet numbers.
+  res.json(req.isAdmin ? { ...forEveryone, rentals } : forEveryone);
 }
 
 export async function getOne(req, res) {

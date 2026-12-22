@@ -42,6 +42,8 @@ async function requestJson(url, options) {
     const err = new Error(errorText(data, response.status));
     err.status = response.status;
     err.fields = errorFields(data);
+    // The session ended (8 hours or a server restart): back to the code form
+    if (response.status === 401 && location.pathname === '/admin') location.href = '/?admin=login';
     throw err;
   }
   return data;
@@ -65,7 +67,7 @@ async function imageToDataUrl(file) {
 
 // Car cards
 
-function renderCar(car, { allowPhotoUpload = false } = {}) {
+function renderCar(car) {
   const name = `${escapeHtml(car.brand)} ${escapeHtml(car.model)}`;
   const tags = (car.features ?? []).map((f) => `<li>${escapeHtml(f)}</li>`).join('');
   // Photos taken from Wikimedia Commons carry their author and licence, which the licence requires us to show.
@@ -76,7 +78,6 @@ function renderCar(car, { allowPhotoUpload = false } = {}) {
     ? `<figure class="car-figure"><a class="card-photo-link" href="/cars/${encodeURIComponent(car.id)}" tabindex="-1" aria-hidden="true"><img class="car-photo" src="${escapeHtml(car.photo)}" alt="" width="640" height="400" loading="lazy"></a>${credit}</figure>`
     : `<div class="car-photo photo-missing">
         <span>No photo yet</span>
-        ${allowPhotoUpload ? `<button type="button" class="btn btn-secondary btn-small" data-photo="${escapeHtml(car.id)}" aria-label="Add photo: ${name}">Add photo</button>` : ''}
       </div>`;
   const href = `/cars/${encodeURIComponent(car.id)}`;
   return `
@@ -103,7 +104,6 @@ function renderCar(car, { allowPhotoUpload = false } = {}) {
         ${car.available ? '' : `
         <div class="rented-row">
           <span>${car.rentedUntil ? `Rented until ${escapeHtml(formatDate(car.rentedUntil))}` : 'Rented'}</span>
-          <button type="button" class="link-button" data-return="${escapeHtml(car.id)}" aria-label="Mark ${name} as returned">Mark as returned (staff)</button>
         </div>`}
       </div>
     </article>`;
@@ -129,7 +129,7 @@ async function initHome() {
 
     cars = recent.data;
     if (cars.length === 0) {
-      list.innerHTML = '<p class="empty">No cars yet. Staff can add the first one on the <a href="/add-car">Add a car</a> page.</p>';
+      list.innerHTML = '<p class="empty">No cars yet. Please come back later.</p>';
       return;
     }
     list.innerHTML = cars.map((car) => renderCar(car)).join('');
@@ -173,7 +173,7 @@ function renderCategories(byCategory) {
   }).join('');
 }
 
-// Cars page: filter, search, sort, photo upload
+// Cars page: filter, search, sort
 
 function initCatalog() {
   const list = $('cars-list');
@@ -182,8 +182,6 @@ function initCatalog() {
   const searchInput = $('search');
   const sortSelect = $('sort');
   const onlyAvailable = $('only-available');
-  const photoInput = $('photo-input');
-
   const pager = $('pager');
   const PAGE_SIZE = 9;
   let page = 1;
@@ -210,7 +208,7 @@ function initCatalog() {
       list.innerHTML = '<p class="empty">No cars match your filters. Try another category or clear the search.</p>';
       showMessage(message, '');
     } else {
-      list.innerHTML = cars.map((car) => renderCar(car, { allowPhotoUpload: true })).join('');
+      list.innerHTML = cars.map((car) => renderCar(car)).join('');
       const first = (pagination.page - 1) * pagination.limit + 1;
       showMessage(message, `Showing ${first}–${first + cars.length - 1} of ${pagination.totalItems} car(s).`);
     }
@@ -271,35 +269,6 @@ function initCatalog() {
   searchInput.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(reload, 300); });
   sortSelect.addEventListener('change', reload);
   onlyAvailable.addEventListener('change', reload);
-
-  // "Add photo" opens the file picker; the chosen file is sent to POST /api/cars/:id/photo.
-  list.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-photo]');
-    if (!button) return;
-    photoInput.dataset.carId = button.dataset.photo;
-    photoInput.value = '';
-    photoInput.click();
-  });
-
-  photoInput.addEventListener('change', async () => {
-    const file = photoInput.files[0];
-    const id = photoInput.dataset.carId;
-    if (!file || !id) return;
-    showMessage(message, 'Uploading photo…');
-    try {
-      const photo = await imageToDataUrl(file);
-      const car = await requestJson(`/api/cars/${encodeURIComponent(id)}/photo`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ photo }),
-      });
-      cars = cars.map((c) => (c.id === car.id ? car : c));
-      renderList();
-      showMessage(message, `Photo added to ${car.brand} ${car.model}.`, 'success');
-    } catch (err) {
-      showMessage(message, err.message || 'Could not upload the photo.', 'error');
-    }
-  });
 
   loadCars();
 }
@@ -435,19 +404,6 @@ function initRentDialog(listElement) {
   }
 
   listElement.addEventListener('click', async (event) => {
-    const returnButton = event.target.closest('[data-return]');
-    if (returnButton) {
-      returnButton.disabled = true;
-      try {
-        const result = await requestJson(`/api/cars/${encodeURIComponent(returnButton.dataset.return)}/return`, { method: 'POST' });
-        replaceCar(result.car);
-      } catch (err) {
-        returnButton.disabled = false;
-        returnButton.textContent = err.message;
-      }
-      return;
-    }
-
     const button = event.target.closest('[data-rent]');
     if (!button) return;
     selected = cars.find((c) => c.id === button.dataset.rent);
@@ -537,107 +493,6 @@ function initRentDialog(listElement) {
   // Close the dialog when clicking on the dark backdrop
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) dialog.close();
-  });
-}
-
-// Add a car page
-
-function initAddForm() {
-  const form = $('car-form');
-  const message = $('form-message');
-  const photoInput = $('car-photo');
-  const preview = $('photo-preview');
-  const previewImg = $('photo-preview-img');
-  let photoDataUrl = null;
-
-  form.elements.year.max = CURRENT_YEAR + 1;
-
-  // Number fields accept digits only: no minus, plus, exponent or decimal point.
-  form.querySelectorAll('input[type="number"]').forEach((input) => {
-    input.addEventListener('keydown', (event) => {
-      if (['-', '+', 'e', 'E', '.', ','].includes(event.key)) event.preventDefault();
-    });
-    input.addEventListener('input', () => {
-      input.removeAttribute('aria-invalid');
-      if (input.value.startsWith('-')) input.value = input.value.replace('-', '');
-    });
-  });
-
-  function clearPhoto() {
-    photoDataUrl = null;
-    photoInput.value = '';
-    preview.hidden = true;
-    previewImg.removeAttribute('src');
-  }
-
-  photoInput.addEventListener('change', async () => {
-    const file = photoInput.files[0];
-    if (!file) return clearPhoto();
-    try {
-      photoDataUrl = await imageToDataUrl(file);
-      previewImg.src = photoDataUrl;
-      preview.hidden = false;
-      showMessage(message, '');
-    } catch (err) {
-      clearPhoto();
-      showMessage(message, err.message, 'error');
-    }
-  });
-  $('photo-remove').addEventListener('click', clearPhoto);
-
-  function readForm() {
-    const fd = new FormData(form);
-    const toNumber = (v) => (v === '' ? undefined : Number(v));
-    return {
-      brand: fd.get('brand').trim(),
-      model: fd.get('model').trim(),
-      year: toNumber(fd.get('year')),
-      category: fd.get('category') || undefined,
-      transmission: fd.get('transmission'),
-      seats: toNumber(fd.get('seats')),
-      pricePerDay: toNumber(fd.get('pricePerDay')),
-      available: fd.get('available') === 'on',
-      features: fd.get('features').split(',').map((f) => f.trim()).filter(Boolean),
-      ...(photoDataUrl ? { photo: photoDataUrl } : {}),
-    };
-  }
-
-  // Highlights the fields named in the server's "details" list.
-  function markInvalidFields(fields) {
-    for (const name of ['brand', 'model', 'year', 'category', 'seats', 'pricePerDay']) {
-      const field = form.elements[name];
-      if (fields.includes(name)) field.setAttribute('aria-invalid', 'true');
-      else field.removeAttribute('aria-invalid');
-    }
-  }
-
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const button = form.querySelector('button[type="submit"]');
-    button.disabled = true;
-    showMessage(message, 'Saving…');
-    try {
-      const response = await fetch('/api/cars', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(readForm()),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        markInvalidFields(errorFields(data));
-        showMessage(message, errorText(data, response.status), 'error');
-        return;
-      }
-      markInvalidFields([]);
-      form.reset();
-      clearPhoto();
-      message.className = 'message success';
-      message.innerHTML = `${escapeHtml(data.brand)} ${escapeHtml(data.model)} was added. <a href="/cars">Open the Cars page</a>`;
-    } catch {
-      showMessage(message, 'Could not reach the server.', 'error');
-    } finally {
-      button.disabled = false;
-    }
   });
 }
 
@@ -1098,6 +953,7 @@ function initDashboard() {
   let pagination = null;
   let shown = [];
   let editing = null; // the car being edited, or null when adding
+  let newPhoto = null; // data URL of a photo chosen in the dialog, not sent yet
 
   const say = (text, type = '') => showMessage(message, text, type);
   initChartTip();
@@ -1258,7 +1114,37 @@ function initDashboard() {
     for (const n of SPECS) f[n].value = car?.[n] ?? '';
     FIELDS.forEach((n) => f[n].removeAttribute('aria-invalid'));
     carErrors.replaceChildren();
+    clearPhoto();
   }
+
+  const showErrors = (text) => carErrors.replaceChildren(...text.split('; ').map((m) => el('li', { textContent: m })));
+
+  // Without a new photo the preview shows the photo the car already has.
+  function showPhoto() {
+    const src = newPhoto ?? editing?.photo;
+    $('photo-preview').hidden = !src;
+    $('photo-remove').hidden = !newPhoto;
+    if (src) $('photo-preview-img').src = src;
+    else $('photo-preview-img').removeAttribute('src');
+  }
+  function clearPhoto() {
+    newPhoto = null;
+    $('car-photo').value = '';
+    showPhoto();
+  }
+  $('photo-remove').addEventListener('click', clearPhoto);
+  $('car-photo').addEventListener('change', async () => {
+    const file = $('car-photo').files[0];
+    if (!file) return clearPhoto();
+    try {
+      newPhoto = await imageToDataUrl(file);
+      carErrors.replaceChildren();
+      showPhoto();
+    } catch (err) {
+      clearPhoto();
+      showErrors(err.message);
+    }
+  });
 
   function readFormValues() {
     const f = carForm.elements;
@@ -1306,21 +1192,27 @@ function initDashboard() {
     const values = readFormValues();
     let url = '/api/cars';
     let method = 'POST';
-    let body = values;
+    let body = newPhoto ? { ...values, photo: newPhoto } : values;
     if (editing) {
       // PATCH: send only what changed
       body = {};
       for (const [k, v] of Object.entries(values)) {
         if (v !== undefined && JSON.stringify(v) !== JSON.stringify(editing[k])) body[k] = v;
       }
-      if (Object.keys(body).length === 0) { carDialog.close(); say('Nothing changed.'); return; }
+      if (Object.keys(body).length === 0 && !newPhoto) { carDialog.close(); say('Nothing changed.'); return; }
       url = `/api/cars/${encodeURIComponent(editing.id)}`;
       method = 'PATCH';
     }
     const save = $('car-dialog-save');
     save.disabled = true;
     try {
-      const car = await requestJson(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const send = (to, how, data) => requestJson(to, { method: how, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      let car = editing;
+      if (Object.keys(body).length) car = await send(url, method, body);
+      if (editing && newPhoto) {
+        editing = car; // if the photo fails, a second Save does not repeat the PATCH
+        car = await send(`${url}/photo`, 'POST', { photo: newPhoto });
+      }
       carDialog.close();
       say(editing ? `${car.brand} ${car.model} was updated.` : `${car.brand} ${car.model} was added.`, 'success');
       await refresh();
@@ -1328,7 +1220,7 @@ function initDashboard() {
       // Validation errors: list them and mark the fields
       const f = carForm.elements;
       FIELDS.forEach((n) => (err.fields?.includes(n) ? f[n].setAttribute('aria-invalid', 'true') : f[n].removeAttribute('aria-invalid')));
-      carErrors.replaceChildren(...err.message.split('; ').map((m) => el('li', { textContent: m })));
+      showErrors(err.message);
     } finally {
       save.disabled = false;
     }
@@ -1490,7 +1382,7 @@ function initSidebar() {
   });
 }
 
-// Phone: "More" button with FAQ, Add a car and Dashboard
+// Phone: "More" button with FAQ and the admin entry
 
 function initMoreSheet() {
   const button = $('bar-more');
@@ -1504,7 +1396,7 @@ function initMoreSheet() {
     sheet.style.bottom = `${innerHeight - r.top + 10}px`;
     sheet.hidden = false;
     button.setAttribute('aria-expanded', 'true');
-    sheet.querySelector('a').focus();
+    sheet.querySelector('.more-it').focus();
   };
   const close = (returnFocus = true) => {
     if (sheet.hidden) return;
@@ -1613,6 +1505,90 @@ function initBottomBar() {
   });
 }
 
+// Every page: the admin button. A visitor gets the code form, the admin gets a link to the panel or "Log out".
+
+function initAdminAccess() {
+  const buttons = [...document.querySelectorAll('[data-admin-button]')];
+  if (!buttons.length) return;
+  const onPanel = location.pathname === '/admin';
+  let admin = onPanel; // the server sends /admin only to a logged-in admin
+  const label = (text) => buttons.forEach((b) => {
+    b.querySelector('[data-admin-label]').textContent = text;
+    b.title = text;
+  });
+  if (onPanel) label('Log out');
+
+  const code = el('input', { type: 'password', name: 'code', inputMode: 'numeric', autocomplete: 'off', maxLength: 64 });
+  const message = el('p', { className: 'message', role: 'alert' });
+  const enter = el('button', { type: 'submit', className: 'btn btn-primary', value: 'login', textContent: 'Log in' });
+  const form = el('form', { method: 'dialog', className: 'dialog-form', noValidate: true },
+    el('button', { type: 'button', className: 'dialog-close', textContent: '×', ariaLabel: 'Close', onclick: () => dialog.close() }),
+    el('h2', { id: 'admin-title', textContent: 'Admin login' }),
+    el('label', {}, 'Admin code ', code),
+    message,
+    el('div', { className: 'dialog-actions' }, enter));
+  const dialog = el('dialog', { id: 'admin-dialog' }, form);
+  dialog.setAttribute('aria-labelledby', 'admin-title');
+  document.body.append(dialog);
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+
+  function openLogin() {
+    code.value = '';
+    code.removeAttribute('aria-invalid');
+    showMessage(message, '');
+    dialog.showModal();
+    code.focus();
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    enter.disabled = true;
+    showMessage(message, 'Checking…');
+    try {
+      await requestJson('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: code.value }),
+      });
+      location.href = '/admin';
+    } catch (err) {
+      showMessage(message, err.status ? err.message : 'Could not reach the server.', 'error');
+      code.setAttribute('aria-invalid', 'true');
+      code.select();
+      enter.disabled = false;
+    }
+  });
+
+  buttons.forEach((b) => b.addEventListener('click', async () => {
+    if (onPanel) {
+      try {
+        await requestJson('/api/admin/logout', { method: 'POST' });
+        location.href = '/';
+      } catch {
+        label('Try again');
+      }
+    } else if (admin) {
+      location.href = '/admin';
+    } else {
+      openLogin();
+    }
+  }));
+
+  if (onPanel) return;
+  requestJson('/api/admin/session').then((s) => {
+    admin = s.admin;
+    if (admin) label('Admin panel');
+  }).catch(() => {}); // without an answer the button stays "Admin login"
+
+  // The server sends a visitor who opens /admin here.
+  const url = new URL(location.href);
+  if (url.searchParams.get('admin') === 'login') {
+    url.searchParams.delete('admin');
+    history.replaceState(null, '', url);
+    openLogin();
+  }
+}
+
 // Every page: theme switch
 
 function initThemeToggle() {
@@ -1663,9 +1639,9 @@ initThemeToggle();
 initSidebar();
 initBottomBar();
 initMoreSheet();
+initAdminAccess();
 if ($('recent-list')) initHome();
 if ($('cars-list')) initCatalog();
 if ($('car-page')) initCarPage();
 if ($('rent-dialog')) initRentDialog($('recent-list') ?? $('cars-list') ?? $('car-page'));
-if ($('car-form')) initAddForm();
 if ($('dash-rows')) initDashboard();

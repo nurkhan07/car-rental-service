@@ -119,7 +119,7 @@ export async function setPhoto(id, photo) {
   return updated;
 }
 
-// Numbers for the home page and the dashboard.
+// Numbers for the home page and the admin panel.
 export async function stats() {
   const [cars, rentals] = await Promise.all([carsRepo.findAll(), rentalsRepo.findAll()]);
   const prices = cars.map((c) => c.pricePerDay);

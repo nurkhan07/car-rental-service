@@ -21,6 +21,18 @@ export class ValidationError extends AppError {
   }
 }
 
+export class UnauthorizedError extends AppError {
+  constructor(message) {
+    super(401, 'Unauthorized', message);
+  }
+}
+
+export class TooManyRequestsError extends AppError {
+  constructor(message) {
+    super(429, 'Too Many Requests', message);
+  }
+}
+
 export class NotFoundError extends AppError {
   constructor(message) {
     super(404, 'Not Found', message);

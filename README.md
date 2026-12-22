@@ -2,7 +2,7 @@
 
 WT2 project of group SE-2503. Assignment 1 was a plain Node.js server (git tag `assignment-1`);
 Assignment 2 moves it to **Express 5** with a layered architecture, full CRUD, search with
-pages, validation middleware, central error handling and a staff dashboard.
+pages, validation middleware, central error handling and an admin panel with a login code.
 
 - Main resource: **cars**, filter field: **category** (`economy`, `sedan`, `suv`, `minivan`, `luxury`)
 - Data is stored in JSON files: `data/cars.json` (22 cars), `data/rentals.json`, photos in `data/photos/`
@@ -55,7 +55,7 @@ see `req`/`res`, repositories never build HTTP responses, every file operation i
 | Method | Path | Result |
 |---|---|---|
 | GET | `/api/cars` | `{ data, pagination }`, see query parameters below |
-| GET | `/api/cars/stats` | numbers and chart data for the dashboard and home page |
+| GET | `/api/cars/stats` | fleet numbers for the home page; the admin also gets revenue and bookings |
 | GET | `/api/cars/:id` | one car, or 404 |
 | POST | `/api/cars` | creates a car: 201, or 400 |
 | PUT | `/api/cars/:id` | replaces all editable fields: 200, 400, 404, 409 |
@@ -64,7 +64,10 @@ see `req`/`res`, repositories never build HTTP responses, every file operation i
 | POST | `/api/cars/:id/photo` | adds or replaces the photo: 200, 400, 404 |
 | POST | `/api/cars/:id/rent` | books the car: 201, 400, 404, 409 (already rented) |
 | POST | `/api/cars/:id/return` | the car is back: 200, 404, 409 (not rented) |
-| GET | `/api/rentals?carId=&status=` | bookings |
+| GET | `/api/rentals?carId=&status=` | bookings (admin) |
+| POST | `/api/admin/login` | `{ "code" }`: 200 and a session cookie, 400, 401 (wrong code), 429 (5 wrong codes, wait a minute) |
+| POST | `/api/admin/logout` | 204 |
+| GET | `/api/admin/session` | `{ "admin": true or false }` |
 | other method on a known path | | 405 + `Allow` header |
 | unknown `/api/...` | | 404 JSON |
 
@@ -121,11 +124,19 @@ data file. Details of a 500 are printed only in the terminal; the server keeps r
 
 `/` home, `/cars` catalog (search, filter, sort and pages through the API, rent dialog),
 `/cars/:id` one car with every specification, features, similar cars and the rent button,
-`/how-to-rent`, `/about` (team and map), `/faq`, `/contacts`, `/add-car`, and `/dashboard` for
-staff: statistics, trend cards for revenue, bookings and average booking (7, 14 or 30 days, change against the
+`/how-to-rent`, `/about` (team and map), `/faq`, `/contacts`, and `/admin` for
+the admin: statistics, trend cards for revenue, bookings and average booking (7, 14 or 30 days, change against the
 period before), bar charts (free and rented cars per category, average price per category,
 bookings per day for 30 days, most rented cars; each with hover hints and a table view), table with search, category and status filters, sorting, page size and pages,
-view details with bookings, add, edit (PATCH) and delete with confirmation, return a rented car.
+view details with bookings, add and edit (PATCH) with a photo, delete with confirmation, return a rented car.
+
+## Admin
+
+The "Admin login" button is at the bottom left of the sidebar (in the "More" menu on a phone).
+The code is `1234` by default. To set your own, copy `.env.example` to `.env`, change `ADMIN_CODE` and restart the server.
+
+POST, PUT, PATCH and DELETE of cars, photo upload, return of a car and the list of bookings answer 401 without a login.
+Visitors can still see cars and rent them. A session lasts 8 hours or until the server restarts.
 
 ## Photos
 

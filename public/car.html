@@ -35,10 +35,9 @@
       <a class="side-it" href="/about" title="About us"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg><span class="lb">About us</span></a>
       <a class="side-it" href="/faq" title="FAQ"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.9" r=".6" fill="currentColor"/></svg><span class="lb">FAQ</span></a>
       <a class="side-it" href="/contacts" title="Contacts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h3l1.5 4-2 1.3a10 10 0 0 0 5.7 5.7l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A16 16 0 0 1 4.5 6.2 2 2 0 0 1 6.5 4z"/></svg><span class="lb">Contacts</span></a>
-      <a class="side-it" href="/add-car" title="Add a car"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8.5v7M8.5 12h7"/></svg><span class="lb">Add a car</span></a>
-      <a class="side-it" href="/dashboard" title="Dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/></svg><span class="lb">Dashboard</span></a>
     </nav>
     <button type="button" class="side-theme" data-theme-toggle title="Switch theme"><svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><mask id="theme-mask-side"><rect width="24" height="24" fill="#fff"/><circle class="moon-cut" cx="17" cy="7" r="6" fill="#000"/></mask><circle class="sun-core" cx="12" cy="12" r="5" mask="url(#theme-mask-side)"/><g class="sun-rays"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg><span class="lb">Dark theme</span></button>
+    <button type="button" class="side-theme side-admin" data-admin-button title="Admin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><path d="M12 14.3v2"/></svg><span class="lb" data-admin-label>Admin login</span></button>
   </aside>
 
   <nav class="bar" id="bar" aria-label="Main">
@@ -48,12 +47,11 @@
     <a class="bar-it" href="/how-to-rent" aria-label="How to rent"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20.5v3M17 12v2.5"/></svg><span class="nm">Renting</span></a>
     <a class="bar-it" href="/about" aria-label="About us"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg><span class="nm">About</span></a>
     <a class="bar-it" href="/contacts" aria-label="Contacts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h3l1.5 4-2 1.3a10 10 0 0 0 5.7 5.7l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A16 16 0 0 1 4.5 6.2 2 2 0 0 1 6.5 4z"/></svg><span class="nm">Contacts</span></a>
-    <button type="button" class="bar-more" id="bar-more" aria-label="More pages: FAQ, Add a car, Dashboard" aria-expanded="false" aria-controls="more-sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/></svg></button>
+    <button type="button" class="bar-more" id="bar-more" aria-label="More: FAQ, admin" aria-expanded="false" aria-controls="more-sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/></svg></button>
   </nav>
   <div class="more-sheet" id="more-sheet" hidden>
     <a class="more-it" href="/faq"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><circle cx="12" cy="16.9" r=".6" fill="currentColor"/></svg><span>FAQ</span></a>
-    <a class="more-it" href="/add-car"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8.5v7M8.5 12h7"/></svg><span>Add a car</span></a>
-    <a class="more-it" href="/dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="4" width="7" height="5" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/><rect x="4" y="15" width="7" height="5" rx="1.5"/></svg><span>Dashboard</span></a>
+    <button type="button" class="more-it" data-admin-button><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><path d="M12 14.3v2"/></svg><span data-admin-label>Admin login</span></button>
   </div>
 
   <main id="car-page">
@@ -107,7 +105,7 @@
 
   <footer class="site-footer">
     <div class="container footer-row">
-      <p>Phone: <a href="tel:+77172000000">+7 (7172) 00-00-00</a> · <a href="/faq">FAQ</a> · <a href="/add-car">Add a car</a> · <a href="/dashboard">Dashboard</a></p>
+      <p>Phone: <a href="tel:+77172000000">+7 (7172) 00-00-00</a> · <a href="/faq">FAQ</a></p>
       <p class="disclaimer">WT2 student project. The company and its phone number are fictional.</p>
     </div>
   </footer>
