@@ -82,6 +82,7 @@ export function validateCarQuery(req, res, next) {
   for (const key of Object.keys(q)) {
     if (!CAR_QUERY.includes(key)) details.push({ field: key, message: `Unknown query parameter ${key}` });
     else if (Array.isArray(q[key])) details.push({ field: key, message: `${key} must be given once` });
+    else if (q[key].includes('\0')) details.push({ field: key, message: `${key} contains a character that is not allowed` }); // PostgreSQL text cannot store it
   }
 
   const category = one('category');

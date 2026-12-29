@@ -51,7 +51,8 @@ async function main() {
     for (let n = 0; n < count; n += 1) {
       const startIn = between(0, 2);
       const from = day + startIn * DAY;
-      const free = cars.filter((c) => busyUntil.get(c.id) <= from);
+      // A car still rented today cannot get a second active booking, even for tomorrow
+      const free = cars.filter((c) => busyUntil.get(c.id) <= Math.min(from, today));
       if (!free.length) break;
       // weighted choice among the free cars
       let ticket = rand() * free.reduce((s, c) => s + weight(c), 0);
